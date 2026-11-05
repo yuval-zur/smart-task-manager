@@ -15,6 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - להציע את הקוד ולהסביר אותו, ולא לכתוב הכול לבד. אני רוצה להבין כל שורה.
 - לפני כל שלב חדש: לעצור, לסכם מה נעשה, ולחכות לאישור שלי.
 - לעשות commit אחרי כל דבר קטן שעובד.
+- הודעות ה-commit תמיד באנגלית בלבד (לא בעברית).
 - לעולם לא להעלות את הקובץ .env או מפתח API ל-Git.
 
 ## מחסנית
@@ -22,7 +23,25 @@ Python 3.12, FastAPI, SQLite, PyTest, Ruff, GitHub Actions, Claude API
 
 ## Project status
 
-No code exists yet. The repo currently contains only `plan.md` (in Hebrew), a 9-week learning plan for building a smart task manager in Python. The user is a student building this as a portfolio project aimed at QA/automation roles. Check `plan.md` for which stage is current before suggesting work, and update this file as real code, commands, and structure appear.
+**Last updated: 2026-11-05.** Stages 0 and 1 of `plan.md` are DONE (all checkboxes marked). Stage 2 (SQLite) has NOT started: per the working rules, summarize and wait for the user's approval before beginning it.
+
+What exists now:
+- Stage 0: Python 3.12, VS Code, Git + private GitHub repo `smart-task-manager`, `.venv`, `.gitignore`, `README.md`, first commit.
+- Stage 1: FastAPI + uvicorn installed and pinned in `requirements.txt`.
+  - `app/models.py`: Pydantic models `TaskCreate` (`title` with `min_length=1`, optional `due_date`) and `Task` (extends `TaskCreate` with `id` and `done=False`). No `category` field yet; it is added in stage 2.
+  - `app/main.py`: FastAPI app with `GET /tasks` and `POST /tasks`. Tasks live in an in-memory list (`tasks`) with a `next_id` counter, so they are lost when the server stops (intentional for stage 1).
+  - Verified manually in `/docs`: adding tasks, listing them, and a 422 error for an empty title.
+- All commit messages so far are in English.
+
+Not built yet: SQLite (`app/database.py`), `GET/PATCH/DELETE /tasks/{id}`, filtering, tests, CI, Ruff, AI parser, evals.
+
+Open item: confirm `__pycache__/` is listed in `.gitignore` (recommended after stage 1).
+
+Environment notes (the user is on Windows, PowerShell, project at `C:\biu\project`):
+- Activate the venv with `.venv\Scripts\Activate.ps1` (a `(.venv)` prefix must show in the prompt). PowerShell's execution policy was already set with `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`.
+- Run the server with `uvicorn app.main:app --reload`; interactive docs at `http://127.0.0.1:8000/docs`.
+- After installing any new library, refresh `requirements.txt` with `pip freeze > requirements.txt`.
+- Before every commit, save files (`Ctrl+S`) and run `git status`. Once, a commit of `models.py` happened while the file was empty.
 
 ## How to work with this user
 
@@ -34,7 +53,7 @@ No code exists yet. The repo currently contains only `plan.md` (in Hebrew), a 9-
 
 Python 3.12, FastAPI + uvicorn, Pydantic, SQLite, PyTest (+ `pytest-cov`, FastAPI `TestClient`), Ruff, GitHub Actions, Claude API (a fast/cheap model such as Haiku) with `python-dotenv`. Dependencies go in `requirements.txt`; a `.venv` virtual environment is used.
 
-## Planned commands (not yet verified; confirm once the code exists)
+## Planned commands (`uvicorn app.main:app --reload` is verified as of stage 1; the rest are not yet verified)
 
 ```bash
 python -m venv .venv                  # create the virtualenv
