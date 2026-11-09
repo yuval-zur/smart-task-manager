@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException
 
 from app.database import get_connection, init_db
-from app.models import Task, TaskCreate
+from app.models import Task, TaskCreate, TaskUpdate
 
 app = FastAPI()
 
@@ -46,3 +46,51 @@ def get_task(task_id: int):
         raise HTTPException(status_code=404, detail="Task not found")
 
     return dict(row)
+
+@app.patch("/tasks/{task_id}", response_model=Task)
+def update_task(task_id: int, task_in: TaskUpdate):
+    fields = task_in.model_dump(exclude_unset=True)
+
+    if not fields:
+        raise HTTPException(status_code=400, detail="No fields to update")
+
+    for name in ("title", "category", "done"):
+        if name in fields and fields[name] is None:
+            raise HTTPException(status_code=422, detail=f"{name} cannot be null")
+
+    if fields.get("due_date") is not None:
+        fields["due_date"] = fields["due_date"].isoformat()
+    if "done" in fields:
+        fields["done"] = int(fields["done"])
+
+    set_clause = ", ".join(f"{column} = ?" for column in fields)
+
+    conn = get_connection()
+    cursor = conn.execute(
+        f"UPDATE tasks SET {set_clause} WHERE id = ?",
+        (*fields.values(), task_id),
+    )
+    conn.commit()
+
+    if cursor.rowcount == 0:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    row = conn.execute(
+        "SELECT id, title, due_date, category, done FROM tasks WHERE id = ?",
+        (task_id,),
+    ).fetchone()
+    conn.close()
+    return dict(row)
+
+
+@app.delete("/tasks/{task_id}", status_code=204)
+def delete_task(task_id: int):
+    conn = get_connection()
+    cursor = conn.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+    conn.commit()
+    deleted = cursor.rowcount
+    conn.close()
+
+    if deleted == 0:
+        raise HTTPException(status_code=404, detail="Task not found")
