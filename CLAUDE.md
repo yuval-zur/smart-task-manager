@@ -23,25 +23,38 @@ Python 3.12, FastAPI, SQLite, PyTest, Ruff, GitHub Actions, Claude API
 
 ## Project status
 
-**Last updated: 2026-11-05.** Stages 0 and 1 of `plan.md` are DONE (all checkboxes marked). Stage 2 (SQLite) has NOT started: per the working rules, summarize and wait for the user's approval before beginning it.
+**Last updated: 2026-11-09.** Stages 0, 1 and 2 of `plan.md` are DONE (all checkboxes marked). Stage 3 (PyTest) has NOT started: per the working rules, summarize and wait for the user's approval before beginning it.
 
 What exists now:
 - Stage 0: Python 3.12, VS Code, Git + private GitHub repo `smart-task-manager`, `.venv`, `.gitignore`, `README.md`, first commit.
-- Stage 1: FastAPI + uvicorn installed and pinned in `requirements.txt`.
-  - `app/models.py`: Pydantic models `TaskCreate` (`title` with `min_length=1`, optional `due_date`) and `Task` (extends `TaskCreate` with `id` and `done=False`). No `category` field yet; it is added in stage 2.
-  - `app/main.py`: FastAPI app with `GET /tasks` and `POST /tasks`. Tasks live in an in-memory list (`tasks`) with a `next_id` counter, so they are lost when the server stops (intentional for stage 1).
-  - Verified manually in `/docs`: adding tasks, listing them, and a 422 error for an empty title.
-- All commit messages so far are in English.
+- Stage 1: FastAPI + uvicorn installed and pinned in `requirements.txt`; first in-memory version of `GET/POST /tasks`.
+- Stage 2: tasks are stored in SQLite with hand-written SQL (`sqlite3`, no ORM), using `?` placeholders everywhere a user value is involved (the user was taught what SQL injection is).
+  - `app/database.py`: `DB_PATH = "tasks.db"` (a module-level variable, so stage 3 tests can point to a separate temporary DB), `get_connection()` (with `row_factory = sqlite3.Row`) and `init_db()` (`CREATE TABLE IF NOT EXISTS tasks`: `id`, `title`, `due_date` as TEXT, `category` as TEXT with default 'בית', `done` as INTEGER 0/1). `init_db()` is called once when `app/main.py` is imported.
+  - `app/models.py`: `Category = Literal["לימודים", "עבודה", "בית"]`; `TaskCreate` (`title` with `min_length=1`, optional `due_date`, `category` default "בית"); `Task` (adds `id` and `done=False`); `TaskUpdate` (all fields optional, for PATCH).
+  - `app/main.py`: `GET /tasks` (optional `?done=true|false` filter), `POST /tasks`, `GET /tasks/{task_id}` (404 if missing), `PATCH /tasks/{task_id}` (partial update built from only the fields sent; 404 if missing), `DELETE /tasks/{task_id}` (204; 404 if missing).
+  - Verified manually in `/docs`, and data survives a server restart.
+- `tasks.db` is in `.gitignore` (the DB file is local data and never committed).
+- All commit messages so far are in English. The README has a "Ideas for the future" section about user-defined categories (a possible extension after stage 7: a `categories` table and `/categories` endpoints; the AI parser would then receive the user's current categories). The fixed three categories stay for now.
 
-Not built yet: SQLite (`app/database.py`), `GET/PATCH/DELETE /tasks/{id}`, filtering, tests, CI, Ruff, AI parser, evals.
+Behaviors to cover with tests in stage 3:
+- `PATCH` with an empty body `{}` returns 400. This check happens BEFORE the existence check, so `PATCH /tasks/999` with `{}` returns 400, while `PATCH /tasks/999` with `{"done": true}` returns 404.
+- `PATCH` with `"title": null`, `"category": null` or `"done": null` returns 422; `"due_date": null` is allowed and clears the date.
+- Empty title returns 422; an unknown category (e.g. "ספורט") returns 422; `GET /tasks?done=maybe` returns 422; `GET /tasks/abc` returns 422.
+- `GET /tasks?done=true` with no completed tasks returns 200 and `[]` (correct behavior, not an error).
+- `DELETE` twice on the same id: 204, then 404.
 
-Open item: confirm `__pycache__/` is listed in `.gitignore` (recommended after stage 1).
+Not built yet: tests, CI, Ruff, AI parser (`POST /tasks/from-text`), evals.
+
+Open item: confirm `__pycache__/` is listed in `.gitignore`.
 
 Environment notes (the user is on Windows, PowerShell, project at `C:\biu\project`):
 - Activate the venv with `.venv\Scripts\Activate.ps1` (a `(.venv)` prefix must show in the prompt). PowerShell's execution policy was already set with `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`.
-- Run the server with `uvicorn app.main:app --reload`; interactive docs at `http://127.0.0.1:8000/docs`.
+- Always run commands from the project root (`C:\biu\project`), never from inside `app/`: the relative path `tasks.db` would otherwise create a second, empty DB file in the wrong folder.
+- Run the server with `uvicorn app.main:app --reload`; interactive docs at `http://127.0.0.1:8000/docs`. Stop it with Ctrl+C inside the terminal.
+- If the table schema changes during development, delete `tasks.db` (with the server stopped) and let `init_db()` recreate it; `CREATE TABLE IF NOT EXISTS` does not alter an existing table.
+- VS Code must use the `.venv` interpreter (Ctrl+Shift+P, then "Python: Select Interpreter", or enter `C:\biu\project\.venv\Scripts\python.exe`) or Pylance shows false "could not be resolved" warnings on imports.
 - After installing any new library, refresh `requirements.txt` with `pip freeze > requirements.txt`.
-- Before every commit, save files (`Ctrl+S`) and run `git status`. Once, a commit of `models.py` happened while the file was empty.
+- Before every commit, save files (`Ctrl+S`) and run `git status`. Once, a commit of `models.py` happened while the file was empty. `git diff` opens a pager; exit with `q` (or use `git --no-pager diff`).
 
 ## How to work with this user
 
