@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 
 from app.database import get_connection, init_db
 from app.models import Task, TaskCreate
@@ -32,3 +32,17 @@ def create_task(task_in: TaskCreate):
     conn.close()
 
     return Task(id=new_id, **task_in.model_dump())
+
+@app.get("/tasks/{task_id}", response_model=Task)
+def get_task(task_id: int):
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT id, title, due_date, category, done FROM tasks WHERE id = ?",
+        (task_id,),
+    ).fetchone()
+    conn.close()
+
+    if row is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    return dict(row)
