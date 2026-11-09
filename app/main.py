@@ -9,11 +9,16 @@ init_db()
 
 
 @app.get("/tasks", response_model=list[Task])
-def get_tasks():
+def get_tasks(done: bool | None = None):
+    query = "SELECT id, title, due_date, category, done FROM tasks"
+    params = []
+
+    if done is not None:
+        query += " WHERE done = ?"
+        params.append(int(done))
+
     conn = get_connection()
-    rows = conn.execute(
-        "SELECT id, title, due_date, category, done FROM tasks"
-    ).fetchall()
+    rows = conn.execute(query, params).fetchall()
     conn.close()
     return [dict(row) for row in rows]
 
