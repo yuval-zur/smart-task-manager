@@ -1,22 +1,34 @@
 from fastapi import FastAPI
 
+from app.database import get_connection, init_db
 from app.models import Task, TaskCreate
 
 app = FastAPI()
 
-tasks: list[Task] = []
-next_id = 1
+init_db()
 
 
-@app.get("/tasks")
+@app.get("/tasks", response_model=list[Task])
 def get_tasks():
-    return tasks
+    conn = get_connection()
+    rows = conn.execute(
+        "SELECT id, title, due_date, done FROM tasks"
+    ).fetchall()
+    conn.close()
+    return [dict(row) for row in rows]
 
 
 @app.post("/tasks", response_model=Task)
 def create_task(task_in: TaskCreate):
-    global next_id
-    task = Task(id=next_id, **task_in.model_dump())
-    next_id += 1
-    tasks.append(task)
-    return task
+    due = task_in.due_date.isoformat() if task_in.due_date else None
+
+    conn = get_connection()
+    cursor = conn.execute(
+        "INSERT INTO tasks (title, due_date) VALUES (?, ?)",
+        (task_in.title, due),
+    )
+    conn.commit()
+    new_id = cursor.lastrowid
+    conn.close()
+
+    return Task(id=new_id, **task_in.model_dump())
