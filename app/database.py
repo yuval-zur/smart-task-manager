@@ -17,6 +17,7 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             title TEXT NOT NULL,
             due_date TEXT,
+            category TEXT NOT NULL DEFAULT 'בית',
             done INTEGER NOT NULL DEFAULT 0
         )
         """

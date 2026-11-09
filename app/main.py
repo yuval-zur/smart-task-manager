@@ -12,7 +12,7 @@ init_db()
 def get_tasks():
     conn = get_connection()
     rows = conn.execute(
-        "SELECT id, title, due_date, done FROM tasks"
+        "SELECT id, title, due_date, category, done FROM tasks"
     ).fetchall()
     conn.close()
     return [dict(row) for row in rows]
@@ -24,8 +24,8 @@ def create_task(task_in: TaskCreate):
 
     conn = get_connection()
     cursor = conn.execute(
-        "INSERT INTO tasks (title, due_date) VALUES (?, ?)",
-        (task_in.title, due),
+        "INSERT INTO tasks (title, due_date, category) VALUES (?, ?, ?)",
+        (task_in.title, due, task_in.category),
     )
     conn.commit()
     new_id = cursor.lastrowid
