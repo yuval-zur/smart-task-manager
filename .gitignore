@@ -6,3 +6,4 @@ tasks.db
 .vscode/
 .pytest_cache/
 .coverage
+htmlcov/
