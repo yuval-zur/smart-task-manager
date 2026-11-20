@@ -7,7 +7,7 @@ def make_task(client, title="Test task", **extra):
 def test_get_tasks_returns_empty_list_on_fresh_db(client):
     response = client.get("/tasks")
 
-    assert response.status_code == 201
+    assert response.status_code == 200
     assert response.json() == []
 
 
