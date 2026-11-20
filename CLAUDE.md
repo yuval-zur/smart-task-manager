@@ -19,7 +19,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - לעולם לא להעלות את הקובץ .env או מפתח API ל-Git.
 
 ## מחסנית
-Python 3.12, FastAPI, SQLite, PyTest, Ruff, GitHub Actions, Claude API
+Python 3.12, FastAPI, SQLite, PyTest, Ruff, GitHub Actions, Claude API, HTML/CSS/JavaScript (ממשק, שלב 7)
 
 ## Project status
 
@@ -45,17 +45,19 @@ What exists now:
   - Ruff is installed and in `requirements.txt`; `ruff check .` passes with no findings. `requirements.txt` is saved as UTF-8.
   - The user saw CI go red on a deliberately broken test and green after the fix, and learned to read the job log (which step is red, then the `FAILED` line).
   - README has a CI status badge: `![Tests](https://github.com/yuval-zur/smart-task-manager/actions/workflows/tests.yml/badge.svg)`. It was added through the first real Pull Request (branch `add-ci-badge`, merged, branch deleted). The repo is PRIVATE, so the badge only renders for the logged-in owner.
-- All commit messages are in English. The README has an "Ideas for the future" section about user-defined categories (possible extension after stage 7); the three fixed categories stay for now.
+- All commit messages are in English. The README has an "Ideas for the future" section about user-defined categories (possible extension after stage 9); the three fixed categories stay for now.
 
 Branch workflow (from stage 5 onward, every feature): `git switch main` then `git pull`, `git switch -c <short-name>`, work and commit, `git push -u origin <short-name>` (first push of the branch), open a Pull Request on GitHub, wait for the "Tests" check to be green, merge and delete the branch, then `git switch main` and `git pull` and `git branch -d <short-name>`. Never merge a PR whose checks are red.
 
-Not built yet: AI parser (`POST /tasks/from-text`, `app/ai_parser.py`), mock tests and evals for the AI code, `.env` handling, Docker (optional).
+Not built yet: AI parser (`POST /tasks/from-text`, `app/ai_parser.py`), mock tests and evals for the AI code, `.env` handling, the web UI (stage 7), local everyday use (stage 8), Docker (optional, stage 9).
+
+Plan change on 2026-11-20 (approved by the user): two stages were added after the AI tests. Stage order is now 5 AI feature, 6 AI tests (mocks + evals), 7 web UI, 8 everyday use on the user's own Windows computer, 9 polish + README + interview prep (was stage 7). The user decided to run the app ONLY on their own computer for now, at no cost. Cloud hosting (access from phone/any device) is postponed to "ideas for later" because it is more complex and the user does not want to pay for it; when it comes up, it needs login, persistent storage (free hosts often wipe the disk, so plain SQLite is not enough), and a fresh check of free hosting options.
 
 Notes for stage 5:
 - The API key lives in `.env` loaded with `python-dotenv`. Check that `.env` is in `.gitignore` BEFORE creating the file, and never commit it. The user should set a low monthly spend limit (about 5 USD) in the Claude Platform.
 - New libraries (`anthropic`, `python-dotenv`) must be added to `requirements.txt` (UTF-8), so CI can install them.
 - CI has no secrets and must never call the real API: tests for the AI code use mocks (`monkeypatch`); evals are manual only.
-- Make the repo public only after verifying no key or secret was ever committed (decision before stage 7).
+- Make the repo public only after verifying no key or secret was ever committed (decision before stage 9; only relevant for showing the code, the app itself stays on the user's computer).
 
 Open item: confirm `.gitignore` contains `__pycache__/`, `.pytest_cache/`, `.coverage`, `htmlcov/`, `.vscode/` and `tasks.db`.
 
@@ -107,6 +109,8 @@ python evals/run_evals.py             # AI quality evals: calls the real model, 
   - **Mock tests** (`tests/test_ai_parser.py`): replace the LLM call via `monkeypatch`/`unittest.mock`. They run in CI and never hit the real API.
   - **Evals** (`evals/examples.json` + `evals/run_evals.py`): 20–30 labeled sentences scored against the real model (e.g. "date correct: 26/30"). Manual only, never in CI.
 - `.github/workflows/tests.yml`: CI runs `pytest` and Ruff on every push.
+- `app/static/index.html` (stage 7): the web UI, plain HTML/CSS/JavaScript with no framework, served by FastAPI via `StaticFiles` so `http://127.0.0.1:8000/` opens it. Uses `fetch` against the existing API: list, add, mark done, delete, filter by done/category, and a free-text box for `POST /tasks/from-text`. Right-to-left (Hebrew), clean and readable, works in a narrow window, shows clear error messages. At least one test that `GET /` returns the page.
+- Stage 8 (everyday use, local only): the real DB lives at a fixed absolute path outside the repo (e.g. under Documents), set via an environment variable, so tests keep using a temporary DB and dev runs do not touch real data. `start_app.bat` runs uvicorn in the background bound to `127.0.0.1` only, without `--reload` and without a console window, using `python -m` (Windows Application Control blocks some `.exe` files in `.venv\Scripts`). Windows Task Scheduler starts it at logon; the page is installed as a browser app (Chrome/Edge). A small backup script copies the DB file, and restoring from it is verified.
 
 ## Secrets
 
