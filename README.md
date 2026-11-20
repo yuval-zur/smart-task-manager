@@ -1,5 +1,7 @@
 ﻿# Smart Task Manager
 
+![Tests](https://github.com/yuval-zur/smart-task-manager/actions/workflows/tests.yml/badge.svg)
+
 A task management website built with Python and FastAPI, with automated tests (PyTest + GitHub Actions CI)
 and an AI feature that turns a free-text sentence like "submit the calculus assignment Thursday morning" into a structured task with a date and time.
 
