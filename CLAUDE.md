@@ -23,7 +23,7 @@ Python 3.12, FastAPI, SQLite, PyTest, Ruff, GitHub Actions, Claude API
 
 ## Project status
 
-**Last updated: 2026-11-13.** Stages 0, 1, 2 and 3 of `plan.md` are DONE (all checkboxes marked). Stage 4 (CI with GitHub Actions + Ruff + branches/Pull Requests) has NOT started: per the working rules, summarize and wait for the user's approval before beginning it.
+**Last updated: 2026-11-20.** Stages 0, 1, 2, 3 and 4 of `plan.md` are DONE (all checkboxes marked). Stage 5 (the AI feature: `POST /tasks/from-text`, weeks 6-7) has NOT started: per the working rules, summarize and wait for the user's approval before beginning it.
 
 What exists now:
 - Stage 0: Python 3.12, VS Code, Git + private GitHub repo `smart-task-manager`, `.venv`, `.gitignore`, `README.md`, first commit.
@@ -35,29 +35,41 @@ What exists now:
 - Stage 3: automated tests, **35 passing, 99% coverage** (target was 80%+).
   - `pytest.ini`: `pythonpath = .` and `testpaths = tests`.
   - `tests/conftest.py`: fixture `client` that uses `tmp_path` and `monkeypatch.setattr(database, "DB_PATH", ...)` to give every test its own empty temporary DB, then calls `init_db()` and returns a `TestClient(app)`. Tests never touch the real `tasks.db`.
-  - `tests/test_tasks.py` (12 tests): DB isolation proofs plus happy paths (create with all fields / with defaults, list, get by id, PATCH done and persisted, PATCH changes only given fields, PATCH clears `due_date`, DELETE, filter by done).
-  - `tests/test_tasks_errors.py` (23 test runs, using `@pytest.mark.parametrize` with readable `ids`): 422 for invalid POST bodies (empty/missing title, unknown category, bad date, non-text title) and broken JSON; SQL-injection strings stored as plain titles; 404 for missing tasks on GET/PATCH/DELETE; 422 for `/tasks/abc`; delete twice gives 204 then 404; PATCH empty body gives 400, checked BEFORE existence (so `PATCH /tasks/999` with `{}` is 400); PATCH invalid values give 422 and change nothing; `?done=maybe` gives 422; `?done=true` with no completed tasks gives 200 and `[]`.
+  - `tests/test_tasks.py` (12 tests): DB isolation proofs plus happy paths.
+  - `tests/test_tasks_errors.py` (23 test runs, with `@pytest.mark.parametrize` and readable `ids`): 422 for invalid POST bodies and broken JSON; SQL-injection strings stored as plain titles; 404 for missing tasks on GET/PATCH/DELETE; 422 for `/tasks/abc`; delete twice gives 204 then 404; PATCH empty body gives 400, checked BEFORE existence (so `PATCH /tasks/999` with `{}` is 400); PATCH invalid values give 422 and change nothing; `?done=maybe` gives 422; `?done=true` with no completed tasks gives 200 and `[]`.
   - `make_task` helper is duplicated in the two test files (could be moved into `conftest.py` later).
-  - `httpx2` is installed (alongside `httpx`) because Starlette's `TestClient` now prefers it and warns about plain `httpx`. `pytest`, `pytest-cov`, `httpx`, `httpx2` are in `requirements.txt`.
-  - The user ran three break-the-code experiments and saw tests fail each time: removing `conn.commit()` in DELETE (2 tests failed although the server still returned 204: lesson, check the state after the action, not just the status code), flipping the done filter with `int(not done)` (all responses stayed 200 but with wrong data), and removing the 404 check in `get_task` (TypeError instead of a clean 404). Good interview material: coverage measures which lines ran, not whether results are checked.
+  - `httpx2` is installed (alongside `httpx`) because Starlette's `TestClient` now prefers it. `pytest`, `pytest-cov`, `httpx`, `httpx2` are in `requirements.txt`.
+  - The user ran three break-the-code experiments and saw tests fail each time (removing `conn.commit()` in DELETE, flipping the done filter, removing the 404 check). Lesson: coverage measures which lines ran, not whether results are checked; always check the state after an action, not just the status code.
+- Stage 4: CI, linting and the branch workflow.
+  - `.github/workflows/tests.yml` (workflow name "Tests"): runs on `push` to `main` and on every `pull_request`; one job `test` on `ubuntu-latest` with these steps: `actions/checkout`, `actions/setup-python` (Python 3.12, `cache: pip`), `pip install -r requirements.txt`, `ruff check .`, `pytest`. The actions were upgraded to Node 24 majors (v7) after GitHub's "Node.js 20 is deprecated" warning; if v7 ever fails, fall back to `actions/checkout@v5` and `actions/setup-python@v6`.
+  - Ruff is installed and in `requirements.txt`; `ruff check .` passes with no findings. `requirements.txt` is saved as UTF-8.
+  - The user saw CI go red on a deliberately broken test and green after the fix, and learned to read the job log (which step is red, then the `FAILED` line).
+  - README has a CI status badge: `![Tests](https://github.com/yuval-zur/smart-task-manager/actions/workflows/tests.yml/badge.svg)`. It was added through the first real Pull Request (branch `add-ci-badge`, merged, branch deleted). The repo is PRIVATE, so the badge only renders for the logged-in owner.
 - All commit messages are in English. The README has an "Ideas for the future" section about user-defined categories (possible extension after stage 7); the three fixed categories stay for now.
 
-Not built yet: CI (`.github/workflows/tests.yml`), Ruff, branches/Pull Requests, README badge, AI parser (`POST /tasks/from-text`), mock tests and evals for the AI code.
+Branch workflow (from stage 5 onward, every feature): `git switch main` then `git pull`, `git switch -c <short-name>`, work and commit, `git push -u origin <short-name>` (first push of the branch), open a Pull Request on GitHub, wait for the "Tests" check to be green, merge and delete the branch, then `git switch main` and `git pull` and `git branch -d <short-name>`. Never merge a PR whose checks are red.
+
+Not built yet: AI parser (`POST /tasks/from-text`, `app/ai_parser.py`), mock tests and evals for the AI code, `.env` handling, Docker (optional).
+
+Notes for stage 5:
+- The API key lives in `.env` loaded with `python-dotenv`. Check that `.env` is in `.gitignore` BEFORE creating the file, and never commit it. The user should set a low monthly spend limit (about 5 USD) in the Claude Platform.
+- New libraries (`anthropic`, `python-dotenv`) must be added to `requirements.txt` (UTF-8), so CI can install them.
+- CI has no secrets and must never call the real API: tests for the AI code use mocks (`monkeypatch`); evals are manual only.
+- Make the repo public only after verifying no key or secret was ever committed (decision before stage 7).
 
 Open item: confirm `.gitignore` contains `__pycache__/`, `.pytest_cache/`, `.coverage`, `htmlcov/`, `.vscode/` and `tasks.db`.
 
-For stage 4: the CI workflow must install from `requirements.txt` (it already includes `httpx2`) and run `pytest`; tests need no secrets and no real DB.
-
 Environment notes (the user is on Windows, PowerShell, project at `C:\biu\project`):
 - Activate the venv with `.venv\Scripts\Activate.ps1` (a `(.venv)` prefix must show in the prompt). PowerShell's execution policy was already set with `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`.
+- A Windows Application Control policy blocked `pytest.exe` once ("has blocked this file"). Prefer the `python -m` forms, which work: `python -m pytest`, `python -m ruff check .`, `python -m uvicorn app.main:app --reload`, `python -m pip install ...`. Never disable Smart App Control or antivirus to work around it. CI on Linux uses the plain commands.
+- Write `requirements.txt` as UTF-8: `python -m pip freeze | Out-File -Encoding utf8 requirements.txt` (plain `>` in some PowerShell versions writes UTF-16).
 - Always run commands from the project root (`C:\biu\project`), never from inside `app/`: the relative path `tasks.db` would otherwise create a second, empty DB file in the wrong folder.
-- Run the server with `uvicorn app.main:app --reload`; interactive docs at `http://127.0.0.1:8000/docs`. Stop it with Ctrl+C inside the terminal.
-- Run tests with `pytest` (or `pytest -v`); coverage with `pytest --cov=app --cov-report=term-missing`. The HTML coverage report (`--cov-report=html`) is a local file: open it with `start htmlcov\index.html`, not by typing a path in the browser's address bar.
+- Server: `uvicorn app.main:app --reload`; interactive docs at `http://127.0.0.1:8000/docs`. Stop it with Ctrl+C inside the terminal.
+- Tests: `python -m pytest` (or `-v`); coverage: `python -m pytest --cov=app --cov-report=term-missing`. Open the HTML coverage report with `start htmlcov\index.html`, not by typing a path in the browser's address bar.
 - If the table schema changes during development, delete `tasks.db` (with the server stopped) and let `init_db()` recreate it; `CREATE TABLE IF NOT EXISTS` does not alter an existing table.
-- VS Code must use the `.venv` interpreter (Ctrl+Shift+P, then "Python: Select Interpreter", or enter `C:\biu\project\.venv\Scripts\python.exe`) or Pylance shows false "could not be resolved" warnings on imports. The folder open in VS Code should be `C:\biu\project`.
-- After installing any new library, refresh `requirements.txt` with `pip freeze > requirements.txt`.
-- Always commit with `git commit -m "message"`. A bare `git commit` opens Vim in the terminal; exit with Esc then `:q!`. `git diff` opens a pager; exit with `q` (or use `git --no-pager diff`).
-- Before every commit, save files (`Ctrl+S`) and run `git status`. Once, a commit of `models.py` happened while the file was empty.
+- VS Code must use the `.venv` interpreter (Ctrl+Shift+P, then "Python: Select Interpreter", or enter `C:\biu\project\.venv\Scripts\python.exe`) or Pylance shows false "could not be resolved" warnings. The folder open in VS Code should be `C:\biu\project`.
+- Always commit with `git commit -m "message"`. A bare `git commit` opens Vim; exit with Esc then `:q!`. `git log` and `git diff` open a pager; exit with `q` (or use `git --no-pager ...`).
+- SAVE BEFORE COMMIT: twice a file was committed empty (`models.py`, then `tests.yml`) because the pasted content was not saved yet. A clean `git status` does not prove the editor content is saved. Before every `git add`: no white dot on the editor tab (Ctrl+S, or enable File > Auto Save), `git status` shows `modified`, and for new files check the size is above 0 (`(Get-Item path).Length`).
 
 ## How to work with this user
 
@@ -69,7 +81,7 @@ Environment notes (the user is on Windows, PowerShell, project at `C:\biu\projec
 
 Python 3.12, FastAPI + uvicorn, Pydantic, SQLite, PyTest (+ `pytest-cov`, FastAPI `TestClient`), Ruff, GitHub Actions, Claude API (a fast/cheap model such as Haiku) with `python-dotenv`. Dependencies go in `requirements.txt`; a `.venv` virtual environment is used.
 
-## Planned commands (`uvicorn app.main:app --reload`, `pytest`, `pytest -v` and `pytest --cov=app` are verified as of stage 3; the rest are not yet verified)
+## Planned commands (`uvicorn app.main:app --reload`, `pytest`, `pytest --cov=app` and `ruff check .` are verified as of stage 4; on the user's Windows machine use the `python -m ...` forms; the rest are not yet verified)
 
 ```bash
 python -m venv .venv                  # create the virtualenv
