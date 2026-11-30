@@ -1,3 +1,4 @@
+import logging
 from datetime import date, time
 
 import anthropic
@@ -7,6 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.models import Category
 
 load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 MODEL = "claude-haiku-5-5"
 
@@ -40,7 +43,7 @@ Rules:
 
 
 def ask_model(text: str, today: date) -> str:
-    client = anthropic.Anthropic()
+    client = anthropic.Anthropic(timeout=20.0, max_retries=1)
     response = client.messages.create(
         model=MODEL,
         max_tokens=1000,
@@ -62,5 +65,11 @@ def parse_task(text: str, today: date | None = None) -> ParsedTask:
     if today is None:
         today = date.today()
 
-    raw = ask_model(text, today)
-    return ParsedTask.model_validate_json(extract_json(raw))
+    try:
+        raw = ask_model(text, today)
+        return ParsedTask.model_validate_json(extract_json(raw))
+    except Exception:
+        logger.warning(
+            "AI parsing failed, saving the text as a plain task", exc_info=True
+        )
+        return ParsedTask(title=text)
