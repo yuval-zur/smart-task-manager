@@ -1,7 +1,7 @@
 from datetime import date, time
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 Category = Literal["לימודים", "עבודה", "בית"]
 
@@ -22,3 +22,8 @@ class TaskUpdate(BaseModel):
     due_time: time | None = None
     category: Category | None = None
     done: bool | None = None 
+
+class TaskFromText(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    text: str = Field(min_length=1, max_length=500)

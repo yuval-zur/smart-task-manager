@@ -1,7 +1,8 @@
 from fastapi import FastAPI, HTTPException
 
+from app.ai_parser import parse_task
 from app.database import get_connection, init_db
-from app.models import Task, TaskCreate, TaskUpdate
+from app.models import Task, TaskCreate, TaskFromText, TaskUpdate
 
 app = FastAPI()
 
@@ -38,6 +39,11 @@ def create_task(task_in: TaskCreate):
     conn.close()
 
     return Task(id=new_id, **task_in.model_dump())
+
+@app.post("/tasks/from-text", response_model=Task)
+def create_task_from_text(body: TaskFromText):
+    parsed = parse_task(body.text)
+    return create_task(TaskCreate(**parsed.model_dump()))
 
 @app.get("/tasks/{task_id}", response_model=Task)
 def get_task(task_id: int):
