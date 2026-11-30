@@ -10,7 +10,7 @@ init_db()
 
 @app.get("/tasks", response_model=list[Task])
 def get_tasks(done: bool | None = None):
-    query = "SELECT id, title, due_date, category, done FROM tasks"
+    query = "SELECT id, title, due_date, due_time, category, done FROM tasks"
     params = []
 
     if done is not None:
@@ -26,11 +26,12 @@ def get_tasks(done: bool | None = None):
 @app.post("/tasks", response_model=Task)
 def create_task(task_in: TaskCreate):
     due = task_in.due_date.isoformat() if task_in.due_date else None
+    due_time = task_in.due_time.isoformat() if task_in.due_time else None
 
     conn = get_connection()
     cursor = conn.execute(
-        "INSERT INTO tasks (title, due_date, category) VALUES (?, ?, ?)",
-        (task_in.title, due, task_in.category),
+        "INSERT INTO tasks (title, due_date, due_time, category) VALUES (?, ?, ?, ?)",
+        (task_in.title, due, due_time, task_in.category),
     )
     conn.commit()
     new_id = cursor.lastrowid
@@ -42,7 +43,7 @@ def create_task(task_in: TaskCreate):
 def get_task(task_id: int):
     conn = get_connection()
     row = conn.execute(
-        "SELECT id, title, due_date, category, done FROM tasks WHERE id = ?",
+        "SELECT id, title, due_date, due_time, category, done FROM tasks WHERE id = ?",
         (task_id,),
     ).fetchone()
     conn.close()
@@ -65,6 +66,8 @@ def update_task(task_id: int, task_in: TaskUpdate):
 
     if fields.get("due_date") is not None:
         fields["due_date"] = fields["due_date"].isoformat()
+    if fields.get("due_time") is not None:
+        fields["due_time"] = fields["due_time"].isoformat()
     if "done" in fields:
         fields["done"] = int(fields["done"])
 
@@ -82,7 +85,7 @@ def update_task(task_id: int, task_in: TaskUpdate):
         raise HTTPException(status_code=404, detail="Task not found")
 
     row = conn.execute(
-        "SELECT id, title, due_date, category, done FROM tasks WHERE id = ?",
+        "SELECT id, title, due_date, due_time, category, done FROM tasks WHERE id = ?",
         (task_id,),
     ).fetchone()
     conn.close()
