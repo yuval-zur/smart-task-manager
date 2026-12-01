@@ -23,7 +23,7 @@ Python 3.12, FastAPI, SQLite, PyTest, Ruff, GitHub Actions, Claude API, HTML/CSS
 
 ## Project status
 
-**Last updated: 2026-11-30.** Stages 0, 1, 2, 3, 4 and 5 of `plan.md` are DONE (all checkboxes marked). Stage 6 (tests for the AI code: mocks + evals, week 8) has NOT started: per the working rules, summarize and wait for the user's approval before beginning it. Stage 5 was built on branch `ai-parser`; make sure its Pull Request is merged (CI green) before starting stage 6.
+**Last updated: 2026-12-01.** Stages 0, 1, 2, 3, 4, 5 and 6 of `plan.md` are DONE (all checkboxes marked, all merged to main via Pull Requests). Stage 7 (the web UI, week 9) has NOT started: per the working rules, summarize and wait for the user's approval before beginning it.
 
 What exists now:
 - Stage 0: Python 3.12, VS Code, Git + private GitHub repo `smart-task-manager`, `.venv`, `.gitignore`, `README.md`, first commit.
@@ -53,11 +53,18 @@ What exists now:
   - `app/main.py`: `POST /tasks/from-text` is a plain `def` (runs in a thread, so a slow AI call does not block the server). It calls `parse_task(body.text)` and then reuses `create_task(TaskCreate(**parsed.model_dump()))`, so there is one place with the INSERT.
   - Manual test: 12 sentences (Hebrew and English, relative dates like "in two weeks", no-date sentences, an injection attempt) all gave the expected date, time and category, except one category that differed and was judged acceptable. No automated test covers `/tasks/from-text` or `ai_parser.py` yet (stage 6); coverage was not re-measured.
   - Lessons taught: the model's output is untrusted, so our own code (Pydantic) validates it and the model does not check itself; rules are repeated in the prompt (fewer errors) and in Pydantic (a guarantee); tokens and credits vs. the key; `load_dotenv()` does not override an environment variable that is already set.
+- Stage 6: tests for the AI code (branches `ai-tests` and `ai-evals`). **51 tests pass in total** (35 old + 16 new).
+  - Mock tests replace `ai_parser.ask_model` with `monkeypatch.setattr`, so they are fast, free, run in CI and never need an API key. We patch `ask_model` and NOT `parse_task`, because `main.py` does `from app.ai_parser import parse_task` (a copied reference), so patching `ai_parser.parse_task` would not affect the endpoint and the real model could be called by accident.
+  - `tests/test_ai_parser.py` (9 test runs): good answer (all fields checked as real `date`/`time` objects); six bad answers with `@pytest.mark.parametrize` and `pytest.param(..., id=...)` (not JSON, empty answer, missing title, empty title, bad category, impossible date), each must fall back to the plain task; model timeout (`anthropic.APITimeoutError` built with an `httpx.Request`); JSON wrapped in text/markdown fences is accepted. Helpers: `use_fake_answer`, `assert_is_fallback`, constants `SENTENCE`, `TODAY`.
+  - `tests/test_from_text.py` (7 test runs, uses the `client` fixture): good answer is returned and really saved (`GET /tasks/{id}` equals the POST response; `due_time` comes back as `"19:00:00"`); fallback when the model raises; fallback on a non-JSON answer; text that is empty, only spaces, or 501 characters gives 422 and the model is NOT called (checked with a spy list `calls`, not with `raise AssertionError`, because `parse_task` catches every exception); exactly 500 characters is accepted. `use_fake_answer` is duplicated in the two test files (could move to `conftest.py` later).
+  - Evals (`evals/examples.json` + `evals/run_evals.py`): the JSON is `{"today": "2026-11-30", "examples": [...]}` with 33 labeled sentences (`text`, `due_date`, `due_time`, `category`; `null` means none); the date is fixed so expected answers never change. `run_evals.py` deliberately does NOT call `parse_task` (its fallback would hide model failures): it calls `ask_model`, `extract_json` and `ParsedTask` directly, catching only `(anthropic.APIError, ValidationError)`, and prints a score for date, time, category and everything-right, plus the wrong examples. Run from the project root: `python -m evals.run_evals` (with `-m`, so that `from app...` works). It calls the real API (about a minute, a cent or less), manual only, never in CI; pytest does not collect it (`testpaths = tests`).
+  - Prompt change after the baseline: the category line in `build_system_prompt` now defines each category (studies: courses, exams, assignments, lectures, university; work: a job, colleagues, clients, reports or meetings for work; home: everything else). Results (two identical runs each): baseline 32/33 everything right (category 32/33; the miss was "דוח פרויקט ביום שני בבוקר" labeled work), after the change 33/33. Date and time were 33/33 both times. The README has an "AI evaluation" section with this table.
+  - Lessons taught: mock tests check OUR code, evals measure the MODEL's quality (a score, not pass/fail); an eval set written by the author is optimistic, so real mistakes found while using the app should be added to `examples.json` (planned for stage 8); do not tune the prompt for one sentence (overfitting); run evals twice to see the noise; ambiguous labels are judgment calls.
 - All commit messages are in English. The README has an "Ideas for the future" section about user-defined categories (possible extension after stage 9); the three fixed categories stay for now.
 
 Branch workflow (from stage 5 onward, every feature): `git switch main` then `git pull`, `git switch -c <short-name>`, work and commit, `git push -u origin <short-name>` (first push of the branch), open a Pull Request on GitHub, wait for the "Tests" check to be green, merge and delete the branch, then `git switch main` and `git pull` and `git branch -d <short-name>`. Never merge a PR whose checks are red.
 
-Not built yet: mock tests and evals for the AI code (stage 6), the web UI (stage 7), local everyday use (stage 8), Docker (optional, stage 9).
+Not built yet: the web UI (stage 7), local everyday use (stage 8), polish + README + interview prep (stage 9), Docker (optional).
 
 Plan change on 2026-11-20 (approved by the user): two stages were added after the AI tests. Stage order is now 5 AI feature, 6 AI tests (mocks + evals), 7 web UI, 8 everyday use on the user's own Windows computer, 9 polish + README + interview prep (was stage 7). The user decided to run the app ONLY on their own computer for now, at no cost. Cloud hosting (access from phone/any device) is postponed to "ideas for later" because it is more complex and the user does not want to pay for it; when it comes up, it needs login, persistent storage (free hosts often wipe the disk, so plain SQLite is not enough), and a fresh check of free hosting options.
 
@@ -67,12 +74,12 @@ Notes from stage 5 (still valid for later stages):
 - CI has no secrets and must never call the real API: tests for the AI code use mocks (`monkeypatch`); evals are manual only.
 - Make the repo public only after verifying no key or secret was ever committed (decision before stage 9; only relevant for showing the code, the app itself stays on the user's computer).
 
-Stage 6 hints: `ai_parser.ask_model(text, today)` is the single function that calls the real model, so tests replace it with `monkeypatch.setattr` (the manual scripts did the same by assigning `ai_parser.ask_model`). Cover: a good answer, non-JSON text, a bad category, an impossible date, and `ask_model` raising an error such as `anthropic.APITimeoutError`; plus the endpoint rejecting empty and too-long text. Tests must never need an API key.
-
 Open item: confirm `.gitignore` contains `__pycache__/`, `.pytest_cache/`, `.coverage`, `htmlcov/`, `.vscode/` and `tasks.db`.
 
 Environment notes (the user is on Windows, PowerShell, project at `C:\biu\project`):
 - Activate the venv with `.venv\Scripts\Activate.ps1` (a `(.venv)` prefix must show in the prompt). PowerShell's execution policy was already set with `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`.
+- Ruff rules seen so far: `BLE001` (do not catch a blind `Exception`; allowed when the error is logged with `exc_info=True`, as in `ai_parser.py`; in `run_evals.py` catch specific errors instead), `I001` (import order and two blank lines after the imports; `python -m ruff check . --fix` is safe for it, but never use `--unsafe-fixes`), `F841` (unused variable).
+- When pasting code, check the indentation: a top-level line pasted with leading spaces ends up inside the previous function (this caused a `NameError` for `SENTENCE` in the tests).
 - `ruff check .` also checks the untracked scratch files `try_*.py` in the project root (Ruff flagged one: use `from app import ai_parser`, and bind loop variables with default arguments). These files are never committed.
 - A Windows Application Control policy blocked `pytest.exe` once ("has blocked this file"). Prefer the `python -m` forms, which work: `python -m pytest`, `python -m ruff check .`, `python -m uvicorn app.main:app --reload`, `python -m pip install ...`. Never disable Smart App Control or antivirus to work around it. CI on Linux uses the plain commands.
 - Write `requirements.txt` as UTF-8: `python -m pip freeze | Out-File -Encoding utf8 requirements.txt` (plain `>` in some PowerShell versions writes UTF-16).
@@ -104,7 +111,7 @@ pytest                                # run all tests (goal: 15+ API tests, 80%+
 pytest tests/test_tasks.py::test_name # run a single test
 pytest --cov=app                      # coverage
 ruff check .                          # lint
-python evals/run_evals.py             # AI quality evals: calls the real model, costs money, run manually only
+python -m evals.run_evals             # AI quality evals: calls the real model, costs money, run manually only (from the project root)
 ```
 
 ## Planned architecture
@@ -117,8 +124,8 @@ python evals/run_evals.py             # AI quality evals: calls the real model, 
   - The model output is validated with Pydantic (title present, valid date, category in the allowed set).
   - On any failure (invalid output, non-JSON, timeout), fall back to saving the original text as the title with no date. Never crash.
 - Two kinds of AI testing, kept separate:
-  - **Mock tests** (`tests/test_ai_parser.py`): replace the LLM call via `monkeypatch`/`unittest.mock`. They run in CI and never hit the real API.
-  - **Evals** (`evals/examples.json` + `evals/run_evals.py`): 20–30 labeled sentences scored against the real model (e.g. "date correct: 26/30"). Manual only, never in CI.
+  - **Mock tests** (`tests/test_ai_parser.py`, `tests/test_from_text.py`): replace the LLM call via `monkeypatch`. They run in CI and never hit the real API.
+  - **Evals** (`evals/examples.json` + `evals/run_evals.py`): 33 labeled sentences scored against the real model (date, time, category). Manual only, never in CI.
 - `.github/workflows/tests.yml`: CI runs `pytest` and Ruff on every push.
 - `app/static/index.html` (stage 7): the web UI, plain HTML/CSS/JavaScript with no framework, served by FastAPI via `StaticFiles` so `http://127.0.0.1:8000/` opens it. Uses `fetch` against the existing API: list, add, mark done, delete, filter by done/category, and a free-text box for `POST /tasks/from-text`. Right-to-left (Hebrew), clean and readable, works in a narrow window, shows clear error messages. At least one test that `GET /` returns the page.
 - Stage 8 (everyday use, local only): the real DB lives at a fixed absolute path outside the repo (e.g. under Documents), set via an environment variable, so tests keep using a temporary DB and dev runs do not touch real data. `start_app.bat` runs uvicorn in the background bound to `127.0.0.1` only, without `--reload` and without a console window, using `python -m` (Windows Application Control blocks some `.exe` files in `.venv\Scripts`). Windows Task Scheduler starts it at logon; the page is installed as a browser app (Chrome/Edge). A small backup script copies the DB file, and restoring from it is verified.
