@@ -32,7 +32,10 @@ Return ONLY a JSON object, with no explanation and no markdown, with exactly the
 - "title": a short task title, in the same language as the sentence. Do not include the date or time words in the title.
 - "due_date": the due date as "YYYY-MM-DD", or null if the sentence gives no date.
 - "due_time": the due time as "HH:MM" (24 hours), or null if the sentence gives no time.
-- "category": exactly one of "לימודים" (studies), "עבודה" (work), "בית" (home).
+- "category": exactly one of the following.
+- "לימודים": studies, courses, exams, assignments, lectures, university.
+- "עבודה": a job, colleagues, clients, and reports or meetings for work.
+- "בית": everything else, such as home, family, errands, health and social life.
 
 Rules:
 - Resolve relative dates from today's date. A weekday name means the next time that day comes after today. "Tomorrow" is today plus one day.
