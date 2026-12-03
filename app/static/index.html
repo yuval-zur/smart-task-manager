@@ -7,6 +7,20 @@
 </head>
 <body>
   <h1>המשימות שלי</h1>
+
+  <form id="task-form">
+    <input id="title-input" type="text" placeholder="כותרת המשימה" required>
+    <label>תאריך: <input id="date-input" type="date"></label>
+    <label>קטגוריה:
+      <select id="category-select">
+        <option value="בית">בית</option>
+        <option value="עבודה">עבודה</option>
+        <option value="לימודים">לימודים</option>
+      </select>
+    </label>
+    <button type="submit">הוסף</button>
+  </form>
+
   <p id="status"></p>
   <ul id="task-list"></ul>
 

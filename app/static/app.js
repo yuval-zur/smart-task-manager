@@ -1,5 +1,9 @@
 const taskList = document.getElementById("task-list");
 const statusText = document.getElementById("status");
+const form = document.getElementById("task-form");
+const titleInput = document.getElementById("title-input");
+const dateInput = document.getElementById("date-input");
+const categorySelect = document.getElementById("category-select");
 
 function formatTask(task) {
   const parts = [task.title];
@@ -24,5 +28,34 @@ async function loadTasks() {
     taskList.appendChild(item);
   }
 }
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const title = titleInput.value.trim();
+  if (title === "") {
+    statusText.textContent = "צריך לכתוב כותרת למשימה";
+    return;
+  }
+
+  const newTask = {
+    title: title,
+    due_date: dateInput.value || null,
+    category: categorySelect.value,
+  };
+
+  const response = await fetch("/tasks", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(newTask),
+  });
+
+  if (!response.ok) {
+    statusText.textContent = "לא הצלחתי להוסיף את המשימה";
+    return;
+  }
+
+  form.reset();
+  loadTasks();
+});
 
 loadTasks();
