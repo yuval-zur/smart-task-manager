@@ -4,34 +4,39 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>המשימות שלי</title>
-  <style>
-    .done { text-decoration: line-through; color: gray; }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>המשימות שלי</h1>
-  <a href="index.html">הוספת משימה</a>
+  <main>
+    <header class="page-header">
+      <h1>המשימות שלי</h1>
+      <a class="nav-link accent" href="index.html">הוספת משימה</a>
+    </header>
 
-  <div id="filters">
-    <label>הצג:
-      <select id="done-filter">
-        <option value="all">הכול</option>
-        <option value="open">פתוחות</option>
-        <option value="done">בוצעו</option>
-      </select>
-    </label>
-    <label>קטגוריה:
-      <select id="category-filter">
-        <option value="all">הכול</option>
-        <option value="בית">בית</option>
-        <option value="עבודה">עבודה</option>
-        <option value="לימודים">לימודים</option>
-      </select>
-    </label>
-  </div>
+    <section class="card filters" aria-label="סינון">
+      <div class="field">
+        <label for="done-filter">סטטוס</label>
+        <select id="done-filter">
+          <option value="all">הכול</option>
+          <option value="open">פתוחות</option>
+          <option value="done">בוצעו</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="category-filter">קטגוריה</label>
+        <select id="category-filter">
+          <option value="all">הכול</option>
+          <option value="בית">בית</option>
+          <option value="עבודה">עבודה</option>
+          <option value="לימודים">לימודים</option>
+        </select>
+      </div>
+    </section>
 
-  <p id="status"></p>
-  <ul id="task-list"></ul>
+    <p id="status" class="status"></p>
+    <ul id="task-list" class="task-list"></ul>
+  </main>
 
   <script src="tasks.js"></script>
 </body>

@@ -4,15 +4,13 @@ const statusText = document.getElementById("status");
 const doneFilter = document.getElementById("done-filter");
 const categoryFilter = document.getElementById("category-filter");
 
-let tasks = [];
+const CATEGORY_CLASSES = {
+  "לימודים": "studies",
+  "עבודה": "work",
+  "בית": "home",
+};
 
-function formatTask(task) {
-  const parts = [task.title];
-  if (task.due_date) parts.push(task.due_date);
-  if (task.due_time) parts.push(task.due_time.slice(0, 5));
-  parts.push(task.category);
-  return parts.join(" | ");
-}
+let tasks = [];
 
 function matchesFilters(task) {
   if (doneFilter.value === "open" && task.done) return false;
@@ -21,6 +19,13 @@ function matchesFilters(task) {
     return false;
   }
   return true;
+}
+
+function makeChip(text, extraClass) {
+  const chip = document.createElement("span");
+  chip.className = "chip " + extraClass;
+  chip.textContent = text;
+  return chip;
 }
 
 function renderTasks() {
@@ -38,21 +43,38 @@ function renderTasks() {
 
   for (const task of visible) {
     const item = document.createElement("li");
+    item.className = "task";
     if (task.done) item.classList.add("done");
 
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
     checkbox.checked = task.done;
+    checkbox.setAttribute(
+      "aria-label",
+      task.done ? "סמן כלא בוצעה" : "סמן כבוצעה"
+    );
     checkbox.addEventListener("change", () => toggleDone(task));
 
-    const label = document.createElement("span");
-    label.textContent = formatTask(task);
+    const title = document.createElement("div");
+    title.className = "task-title";
+    title.textContent = task.title;
+
+    const chips = document.createElement("div");
+    chips.className = "chips";
+    if (task.due_date) chips.append(makeChip(task.due_date, "chip-time"));
+    if (task.due_time) chips.append(makeChip(task.due_time.slice(0, 5), "chip-time"));
+    chips.append(makeChip(task.category, "chip-" + CATEGORY_CLASSES[task.category]));
+
+    const body = document.createElement("div");
+    body.className = "task-body";
+    body.append(title, chips);
 
     const deleteButton = document.createElement("button");
+    deleteButton.className = "delete-button";
     deleteButton.textContent = "מחק";
     deleteButton.addEventListener("click", () => deleteTask(task));
 
-    item.append(checkbox, label, deleteButton);
+    item.append(checkbox, body, deleteButton);
     taskList.appendChild(item);
   }
 }
