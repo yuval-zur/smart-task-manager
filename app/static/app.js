@@ -4,6 +4,9 @@ const form = document.getElementById("task-form");
 const titleInput = document.getElementById("title-input");
 const dateInput = document.getElementById("date-input");
 const categorySelect = document.getElementById("category-select");
+const aiForm = document.getElementById("ai-form");
+const aiInput = document.getElementById("ai-input");
+const aiButton = document.getElementById("ai-button");
 
 function formatTask(task) {
   const parts = [task.title];
@@ -56,6 +59,38 @@ form.addEventListener("submit", async (event) => {
 
   form.reset();
   loadTasks();
+});
+aiForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const text = aiInput.value.trim();
+  if (text === "") {
+    statusText.textContent = "צריך לכתוב משפט";
+    return;
+  }
+
+  aiButton.disabled = true;
+  statusText.textContent = "חושב...";
+
+  try {
+    const response = await fetch("/tasks/from-text", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: text }),
+    });
+
+    if (!response.ok) {
+      statusText.textContent = "לא הצלחתי להוסיף את המשימה";
+      return;
+    }
+
+    aiForm.reset();
+    await loadTasks();
+  } catch {
+    statusText.textContent = "אין חיבור לשרת";
+  } finally {
+    aiButton.disabled = false;
+  }
 });
 
 loadTasks();
