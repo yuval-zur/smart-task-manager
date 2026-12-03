@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>המשימות שלי</title>
+  <style>
+    .done { text-decoration: line-through; color: gray; }
+  </style>
+</head>
+<body>
+  <h1>המשימות שלי</h1>
+  <a href="index.html">הוספת משימה</a>
+
+  <div id="filters">
+    <label>הצג:
+      <select id="done-filter">
+        <option value="all">הכול</option>
+        <option value="open">פתוחות</option>
+        <option value="done">בוצעו</option>
+      </select>
+    </label>
+    <label>קטגוריה:
+      <select id="category-filter">
+        <option value="all">הכול</option>
+        <option value="בית">בית</option>
+        <option value="עבודה">עבודה</option>
+        <option value="לימודים">לימודים</option>
+      </select>
+    </label>
+  </div>
+
+  <p id="status"></p>
+  <ul id="task-list"></ul>
+
+  <script src="tasks.js"></script>
+</body>
+</html>

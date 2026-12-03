@@ -1,12 +1,27 @@
-def test_home_page_is_served(client):
+import pytest
+
+
+def test_home_page_is_the_add_page(client):
     response = client.get("/")
 
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
-    assert "המשימות שלי" in response.text
+    assert "הוספת משימה" in response.text
+    assert 'href="my-tasks.html"' in response.text
 
-def test_javascript_file_is_served(client):
-    response = client.get("/app.js")
+
+def test_tasks_page_is_served(client):
+    response = client.get("/my-tasks.html")
+
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert "המשימות שלי" in response.text
+    assert 'href="index.html"' in response.text
+
+
+@pytest.mark.parametrize("path", ["/add.js", "/tasks.js"])
+def test_javascript_files_are_served(client, path):
+    response = client.get(path)
 
     assert response.status_code == 200
     assert "javascript" in response.headers["content-type"]

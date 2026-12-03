@@ -3,20 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>המשימות שלי</title>
-</head>
-<!DOCTYPE html>
-<html lang="he" dir="rtl">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>המשימות שלי</title>
-  <style>
-    .done { text-decoration: line-through; color: gray; }
-  </style>
+  <title>הוספת משימה</title>
 </head>
 <body>
-  <h1>המשימות שלי</h1>
+  <h1>הוספת משימה</h1>
+  <a href="my-tasks.html">המשימות שלי</a>
 
   <h2>הוספה בשפה חופשית</h2>
   <form id="ai-form">
@@ -25,10 +16,11 @@
     <button id="ai-button" type="submit">הוסף עם AI</button>
   </form>
 
-  <h2>הוספה רגילה</h2>
+  <h2>הוספה ידנית</h2>
   <form id="task-form">
     <input id="title-input" type="text" placeholder="כותרת המשימה" required>
     <label>תאריך: <input id="date-input" type="date"></label>
+    <label>שעה: <input id="time-input" type="time"></label>
     <label>קטגוריה:
       <select id="category-select">
         <option value="בית">בית</option>
@@ -36,32 +28,11 @@
         <option value="לימודים">לימודים</option>
       </select>
     </label>
-    <button type="submit">הוסף</button>
+    <button type="submit">הוסף משימה</button>
   </form>
 
-  <h2>הרשימה</h2>
-  <div id="filters">
-    <label>הצג:
-      <select id="done-filter">
-        <option value="all">הכול</option>
-        <option value="open">פתוחות</option>
-        <option value="done">בוצעו</option>
-      </select>
-    </label>
-    <label>קטגוריה:
-      <select id="category-filter">
-        <option value="all">הכול</option>
-        <option value="בית">בית</option>
-        <option value="עבודה">עבודה</option>
-        <option value="לימודים">לימודים</option>
-      </select>
-    </label>
-  </div>
-
   <p id="status"></p>
-  <ul id="task-list"></ul>
 
-  <script src="app.js"></script>
+  <script src="add.js"></script>
 </body>
-</html>
 </html>
