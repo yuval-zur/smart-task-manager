@@ -15,27 +15,46 @@
     </header>
 
     <section class="card filters" aria-label="סינון">
-      <div class="field">
-        <label for="done-filter">סטטוס</label>
-        <select id="done-filter">
-          <option value="all">הכול</option>
-          <option value="open">פתוחות</option>
-          <option value="done">בוצעו</option>
-        </select>
+      <div class="filter-group" role="group" aria-label="מתי" data-filter="when">
+        <div class="filter-title">מתי</div>
+        <div class="pills">
+          <button type="button" class="pill" data-value="all" aria-pressed="true">הכול</button>
+          <button type="button" class="pill" data-value="today" aria-pressed="false">היום</button>
+          <button type="button" class="pill" data-value="tomorrow" aria-pressed="false">מחר</button>
+          <button type="button" class="pill" data-value="week" aria-pressed="false">השבוע</button>
+          <button type="button" class="pill" data-value="overdue" aria-pressed="false">באיחור</button>
+          <button type="button" class="pill" data-value="none" aria-pressed="false">ללא תאריך</button>
+        </div>
+        <div class="date-row">
+          <label for="date-filter">או תאריך מסוים:</label>
+          <input id="date-filter" type="date">
+        </div>
       </div>
-      <div class="field">
-        <label for="category-filter">קטגוריה</label>
-        <select id="category-filter">
-          <option value="all">הכול</option>
-          <option value="בית">בית</option>
-          <option value="עבודה">עבודה</option>
-          <option value="לימודים">לימודים</option>
-        </select>
+
+      <div class="filter-row">
+        <div class="filter-group" role="group" aria-label="סטטוס" data-filter="status">
+          <div class="filter-title">סטטוס</div>
+          <div class="pills">
+            <button type="button" class="pill" data-value="all" aria-pressed="true">הכול</button>
+            <button type="button" class="pill" data-value="open" aria-pressed="false">פתוחות</button>
+            <button type="button" class="pill" data-value="done" aria-pressed="false">בוצעו</button>
+          </div>
+        </div>
+
+        <div class="filter-group" role="group" aria-label="קטגוריה" data-filter="category">
+          <div class="filter-title">קטגוריה</div>
+          <div class="pills">
+            <button type="button" class="pill" data-value="all" aria-pressed="true">הכול</button>
+            <button type="button" class="pill pill-studies" data-value="לימודים" aria-pressed="false">לימודים</button>
+            <button type="button" class="pill pill-work" data-value="עבודה" aria-pressed="false">עבודה</button>
+            <button type="button" class="pill pill-home" data-value="בית" aria-pressed="false">בית</button>
+          </div>
+        </div>
       </div>
     </section>
 
     <p id="status" class="status"></p>
-    <ul id="task-list" class="task-list"></ul>
+    <div id="days"></div>
   </main>
 
   <script src="tasks.js"></script>
