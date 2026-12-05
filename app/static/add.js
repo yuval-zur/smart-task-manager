@@ -1,5 +1,3 @@
-const statusText = document.getElementById("status");
-
 const form = document.getElementById("task-form");
 const titleInput = document.getElementById("title-input");
 const dateInput = document.getElementById("date-input");
@@ -10,6 +8,8 @@ const aiForm = document.getElementById("ai-form");
 const aiInput = document.getElementById("ai-input");
 const aiButton = document.getElementById("ai-button");
 
+const openCount = document.getElementById("open-count");
+
 function describeTask(task) {
   const parts = [task.title];
   if (task.due_date) parts.push(task.due_date);
@@ -18,12 +18,23 @@ function describeTask(task) {
   return parts.join(" | ");
 }
 
+async function loadOpenCount() {
+  try {
+    const response = await fetch("/tasks?done=false");
+    if (!response.ok) throw new Error("status " + response.status);
+    const openTasks = await response.json();
+    openCount.textContent = `${openTasks.length} פתוחות`;
+  } catch (error) {
+    console.error("מונה הפתוחות נכשל:", error);
+  }
+}
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const title = titleInput.value.trim();
   if (title === "") {
-    statusText.textContent = "צריך לכתוב כותרת למשימה";
+    showStatus("צריך לכתוב כותרת למשימה", true);
     return;
   }
 
@@ -34,20 +45,25 @@ form.addEventListener("submit", async (event) => {
     category: categorySelect.value,
   };
 
-  const response = await fetch("/tasks", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(newTask),
-  });
+  try {
+    const response = await fetch("/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(newTask),
+    });
 
-  if (!response.ok) {
-    statusText.textContent = "לא הצלחתי להוסיף את המשימה";
-    return;
+    if (!response.ok) {
+      showStatus("לא הצלחתי להוסיף את המשימה", true);
+      return;
+    }
+
+    const created = await response.json();
+    form.reset();
+    showStatus("נוספה: " + describeTask(created));
+    loadOpenCount();
+  } catch {
+    showStatus("אין חיבור לשרת. בדוק שהשרת רץ ונסה שוב.", true);
   }
-
-  const created = await response.json();
-  form.reset();
-  statusText.textContent = "נוספה: " + describeTask(created);
 });
 
 aiForm.addEventListener("submit", async (event) => {
@@ -55,12 +71,12 @@ aiForm.addEventListener("submit", async (event) => {
 
   const text = aiInput.value.trim();
   if (text === "") {
-    statusText.textContent = "צריך לכתוב משפט";
+    showStatus("צריך לכתוב משפט", true);
     return;
   }
 
   aiButton.disabled = true;
-  statusText.textContent = "חושב...";
+  showStatus("חושב...");
 
   try {
     const response = await fetch("/tasks/from-text", {
@@ -70,16 +86,19 @@ aiForm.addEventListener("submit", async (event) => {
     });
 
     if (!response.ok) {
-      statusText.textContent = "לא הצלחתי להוסיף את המשימה";
+      showStatus("לא הצלחתי להוסיף את המשימה", true);
       return;
     }
 
     const created = await response.json();
     aiForm.reset();
-    statusText.textContent = "נוספה: " + describeTask(created);
+    showStatus("נוספה: " + describeTask(created));
+    loadOpenCount();
   } catch {
-    statusText.textContent = "אין חיבור לשרת";
+    showStatus("אין חיבור לשרת. בדוק שהשרת רץ ונסה שוב.", true);
   } finally {
     aiButton.disabled = false;
   }
 });
+
+loadOpenCount();

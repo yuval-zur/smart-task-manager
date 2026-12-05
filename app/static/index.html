@@ -9,9 +9,15 @@
 </head>
 <body>
   <main>
-    <header class="page-header">
-      <h1>הוספת משימה</h1>
-      <a class="nav-link" href="my-tasks.html">המשימות שלי</a>
+        <header class="page-header">
+      <div>
+        <p id="today-date" class="today-date"></p>
+        <h1>הוספת משימה</h1>
+      </div>
+      <a class="nav-link" href="my-tasks.html">
+        המשימות שלי
+        <span id="open-count" class="count-badge"></span>
+      </a>
     </header>
 
     <section class="card">
@@ -53,9 +59,10 @@
       </form>
     </section>
 
-    <p id="status" class="status"></p>
+    <p id="status" class="status" role="status"></p>
   </main>
 
+  <script src="common.js"></script>
   <script src="add.js"></script>
 </body>
 </html>

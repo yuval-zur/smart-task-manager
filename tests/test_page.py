@@ -21,7 +21,7 @@ def test_tasks_page_is_served(client):
     assert 'href="style.css"' in response.text
 
 
-@pytest.mark.parametrize("path", ["/add.js", "/tasks.js"])
+@pytest.mark.parametrize("path", ["/common.js", "/add.js", "/tasks.js"])
 def test_javascript_files_are_served(client, path):
     response = client.get(path)
 

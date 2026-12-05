@@ -1,5 +1,4 @@
 const daysContainer = document.getElementById("days");
-const statusText = document.getElementById("status");
 const dateFilter = document.getElementById("date-filter");
 
 const CATEGORY_CLASSES = {
@@ -159,11 +158,11 @@ function renderTasks() {
     .sort(compareTasks);
 
   if (tasks.length === 0) {
-    statusText.textContent = "אין משימות עדיין";
+    showStatus("אין משימות עדיין");
   } else if (visible.length === 0) {
-    statusText.textContent = "אין משימות שמתאימות לסינון";
+    showStatus("אין משימות שמתאימות לסינון");
   } else {
-    statusText.textContent = "";
+    showStatus("");
   }
 
   daysContainer.replaceChildren();
@@ -197,37 +196,52 @@ function renderTasks() {
 
 // ---------- מול השרת ----------
 
-async function loadTasks() {
-  statusText.textContent = "טוען...";
+// שולחת בקשה ומחזירה true אם הצליחה, false אם נכשלה (גם אם אין חיבור)
+async function sendRequest(url, options) {
+  try {
+    const response = await fetch(url, options);
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
 
-  const response = await fetch("/tasks");
-  tasks = await response.json();
+async function loadTasks() {
+  showStatus("טוען...");
+
+  let loaded = true;
+  try {
+    const response = await fetch("/tasks");
+    if (!response.ok) throw new Error("status " + response.status);
+    tasks = await response.json();
+  } catch {
+    loaded = false;
+  }
 
   renderTasks();
+  if (!loaded) {
+    showStatus("לא הצלחתי לטעון את המשימות. בדוק שהשרת רץ ונסה שוב.", true);
+  }
 }
 
 async function toggleDone(task) {
-  const response = await fetch(`/tasks/${task.id}`, {
+  const ok = await sendRequest(`/tasks/${task.id}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ done: !task.done }),
   });
 
   await loadTasks();
-  if (!response.ok) {
-    statusText.textContent = "לא הצלחתי לעדכן את המשימה";
-  }
+  if (!ok) showStatus("לא הצלחתי לעדכן את המשימה", true);
 }
 
 async function deleteTask(task) {
   if (!confirm(`למחוק את "${task.title}"?`)) return;
 
-  const response = await fetch(`/tasks/${task.id}`, { method: "DELETE" });
+  const ok = await sendRequest(`/tasks/${task.id}`, { method: "DELETE" });
 
   await loadTasks();
-  if (!response.ok) {
-    statusText.textContent = "לא הצלחתי למחוק את המשימה";
-  }
+  if (!ok) showStatus("לא הצלחתי למחוק את המשימה", true);
 }
 
 // ---------- לחצני הסינון ----------
