@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>המשימות שלי</title>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <div>
+        <p id="today-date" class="today-date"></p>
+        <h1>המשימות שלי</h1>
+      </div>
+      <a class="nav-link accent" href="index.html">הוספת משימה</a>
+    </header>
+
+    <section class="card filters" aria-label="סינון">
+      <div class="filter-group" role="group" aria-label="מתי" data-filter="when">
+        <div class="filter-title">מתי</div>
+        <div class="pills">
+          <button type="button" class="pill" data-value="all" aria-pressed="true">הכול</button>
+          <button type="button" class="pill" data-value="today" aria-pressed="false">היום</button>
+          <button type="button" class="pill" data-value="tomorrow" aria-pressed="false">מחר</button>
+          <button type="button" class="pill" data-value="week" aria-pressed="false">השבוע</button>
+          <button type="button" class="pill" data-value="overdue" aria-pressed="false">באיחור</button>
+          <button type="button" class="pill" data-value="none" aria-pressed="false">ללא תאריך</button>
+        </div>
+        <div class="date-row">
+          <label for="date-filter">או תאריך מסוים:</label>
+          <input id="date-filter" type="date">
+        </div>
+      </div>
+
+      <div class="filter-row">
+        <div class="filter-group" role="group" aria-label="סטטוס" data-filter="status">
+          <div class="filter-title">סטטוס</div>
+          <div class="pills">
+            <button type="button" class="pill" data-value="all" aria-pressed="true">הכול</button>
+            <button type="button" class="pill" data-value="open" aria-pressed="false">פתוחות</button>
+            <button type="button" class="pill" data-value="done" aria-pressed="false">בוצעו</button>
+          </div>
+        </div>
+
+        <div class="filter-group" role="group" aria-label="קטגוריה" data-filter="category">
+          <div class="filter-title">קטגוריה</div>
+          <div class="pills">
+            <button type="button" class="pill" data-value="all" aria-pressed="true">הכול</button>
+            <button type="button" class="pill pill-studies" data-value="לימודים" aria-pressed="false">לימודים</button>
+            <button type="button" class="pill pill-work" data-value="עבודה" aria-pressed="false">עבודה</button>
+            <button type="button" class="pill pill-home" data-value="בית" aria-pressed="false">בית</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <p id="status" class="status" role="status"></p>
+    <div id="days"></div>
+  </main>
+
+  <script src="common.js"></script>
+  <script src="tasks.js"></script>
+</body>
+</html>

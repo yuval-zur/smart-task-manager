@@ -1,4 +1,7 @@
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 
 from app.ai_parser import parse_task
 from app.database import get_connection, init_db
@@ -108,3 +111,7 @@ def delete_task(task_id: int):
 
     if deleted == 0:
         raise HTTPException(status_code=404, detail="Task not found")
+
+STATIC_DIR = Path(__file__).parent / "static"
+
+app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")

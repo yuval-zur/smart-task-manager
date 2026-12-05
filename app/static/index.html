@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>הוספת משימה</title>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+        <header class="page-header">
+      <div>
+        <p id="today-date" class="today-date"></p>
+        <h1>הוספת משימה</h1>
+      </div>
+      <a class="nav-link" href="my-tasks.html">
+        המשימות שלי
+        <span id="open-count" class="count-badge"></span>
+      </a>
+    </header>
+
+    <section class="card">
+      <form id="ai-form" class="ai-form">
+        <label class="card-title" for="ai-input">הוספה בשפה חופשית</label>
+        <div class="row">
+          <input id="ai-input" type="text" maxlength="500"
+                 placeholder="למשל: להגיש תרגיל ביום חמישי בבוקר" required>
+          <button id="ai-button" class="btn btn-primary" type="submit">הוסף</button>
+        </div>
+        <p class="hint">הכותרת, התאריך, השעה והקטגוריה יזוהו אוטומטית. אפשר לכתוב גם באנגלית.</p>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">הוספה ידנית</h2>
+      <form id="task-form" class="manual-form">
+        <div class="field field-wide">
+          <label for="title-input">כותרת</label>
+          <input id="title-input" type="text" required>
+        </div>
+        <div class="field">
+          <label for="date-input">תאריך (לא חובה)</label>
+          <input id="date-input" type="date">
+        </div>
+        <div class="field">
+          <label for="time-input">שעה (לא חובה)</label>
+          <input id="time-input" type="time">
+        </div>
+        <div class="field">
+          <label for="category-select">קטגוריה</label>
+          <select id="category-select">
+            <option value="בית">בית</option>
+            <option value="עבודה">עבודה</option>
+            <option value="לימודים">לימודים</option>
+          </select>
+        </div>
+        <button class="btn btn-secondary" type="submit">הוסף משימה</button>
+      </form>
+    </section>
+
+    <p id="status" class="status" role="status"></p>
+  </main>
+
+  <script src="common.js"></script>
+  <script src="add.js"></script>
+</body>
+</html>
