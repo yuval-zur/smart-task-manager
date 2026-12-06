@@ -1,6 +1,13 @@
+import os
 import sqlite3
+from pathlib import Path
 
-DB_PATH = "tasks.db"
+
+def default_db_path():
+    return os.environ.get("TASKS_DB_PATH", "tasks.db")
+
+
+DB_PATH = default_db_path()
 
 
 def get_connection():
@@ -10,6 +17,7 @@ def get_connection():
 
 
 def init_db():
+    Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
     conn = get_connection()
     conn.execute(
         """
