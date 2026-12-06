@@ -9,6 +9,7 @@ def test_home_page_is_the_add_page(client):
     assert "הוספת משימה" in response.text
     assert 'href="my-tasks.html"' in response.text
     assert 'href="style.css"' in response.text
+    assert 'rel="manifest"' in response.text
 
 
 def test_tasks_page_is_served(client):
@@ -34,3 +35,16 @@ def test_stylesheet_is_served(client):
 
     assert response.status_code == 200
     assert "text/css" in response.headers["content-type"]
+
+def test_manifest_is_valid_and_its_icons_exist(client):
+    response = client.get("/manifest.json")
+
+    assert response.status_code == 200
+    manifest = response.json()
+    assert manifest["display"] == "standalone"
+    assert manifest["start_url"] == "/"
+
+    for icon in manifest["icons"]:
+        icon_response = client.get("/" + icon["src"])
+        assert icon_response.status_code == 200
+        assert icon_response.headers["content-type"] == "image/png"
