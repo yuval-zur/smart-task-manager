@@ -7,3 +7,4 @@ tasks.db
 .pytest_cache/
 .coverage
 htmlcov/
+plan.md

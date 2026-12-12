@@ -87,6 +87,10 @@ I run the app in the background on my own computer: `start_app.bat` starts it, a
 - The server listens on `127.0.0.1` only, so nobody else on the network can reach it.
 - My real data is kept separate from development data, and a backup is made at every start with SQLite's `backup()`, which is safe while the server runs. A restore was tested.
 
+## How it was built
+
+Built step by step as a learning project, with Claude as an AI tutor and coding assistant. I ran, tested and reviewed every part. The working rules I gave the assistant are in [CLAUDE.md](CLAUDE.md).
+
 ## Ideas for the future
 
 - **User accounts and cloud hosting:** login, a database that survives restarts, per-user limits on AI usage, and every query filtered by user.
