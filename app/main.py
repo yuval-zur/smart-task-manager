@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -111,6 +112,11 @@ def delete_task(task_id: int):
 
     if deleted == 0:
         raise HTTPException(status_code=404, detail="Task not found")
+
+@app.get("/health")
+def health():
+    commit = os.environ.get("RENDER_GIT_COMMIT", "local")[:7]
+    return {"status": "ok", "version": commit}
 
 STATIC_DIR = Path(__file__).parent / "static"
 
