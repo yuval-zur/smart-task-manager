@@ -29,7 +29,7 @@ jobs:
   docker-build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build Docker image
         run: docker build -t smart-task-manager .
       - name: Run container and check health
@@ -40,4 +40,26 @@ jobs:
             sleep 2
           done
           docker logs stm
+          exit 1
+  deploy:
+    needs: [test, docker-build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render deploy
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: curl -fsS -X POST "${DEPLOY_HOOK_URL}&ref=${GITHUB_SHA}"
+      - name: Wait until the new version is live
+        run: |
+          EXPECTED=${GITHUB_SHA::7}
+          for i in $(seq 1 60); do
+            if curl -fs --max-time 15 https://smart-task-manager-demo.onrender.com/health | grep -q "\"version\":\"$EXPECTED\""; then
+              echo "Version $EXPECTED is live"
+              exit 0
+            fi
+            echo "Attempt $i: not live yet"
+            sleep 10
+          done
+          echo "New version did not go live in time"
           exit 1
