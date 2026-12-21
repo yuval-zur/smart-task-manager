@@ -40,5 +40,13 @@ def init_db():
         )
 
     conn.execute("CREATE INDEX IF NOT EXISTS idx_tasks_owner ON tasks (owner_id)")
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS guests (
+            id TEXT PRIMARY KEY,
+            created_at TEXT NOT NULL
+        )
+        """
+    )
     conn.commit()
     conn.close()
