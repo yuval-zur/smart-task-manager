@@ -20,7 +20,7 @@ function describeTask(task) {
 
 async function loadOpenCount() {
   try {
-    const response = await fetch("/tasks?done=false");
+    const response = await apiFetch("/tasks?done=false");
     if (!response.ok) throw new Error("status " + response.status);
     const openTasks = await response.json();
     openCount.textContent = `${openTasks.length} פתוחות`;
@@ -46,7 +46,7 @@ form.addEventListener("submit", async (event) => {
   };
 
   try {
-    const response = await fetch("/tasks", {
+    const response = await apiFetch("/tasks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(newTask),
@@ -79,7 +79,7 @@ aiForm.addEventListener("submit", async (event) => {
   showStatus("חושב...");
 
   try {
-    const response = await fetch("/tasks/from-text", {
+    const response = await apiFetch("/tasks/from-text", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: text }),
