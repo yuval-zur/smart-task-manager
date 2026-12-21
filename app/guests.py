@@ -7,7 +7,7 @@ GUEST_LIFETIME = timedelta(hours=24)
 
 
 def create_guest(now=None):
-    now = now or datetime.now(now = now or datetime.now(UTC))
+    now = now or datetime.now(UTC)
     guest_id = secrets.token_urlsafe(32)
 
     conn = get_connection()
@@ -41,7 +41,7 @@ def seed_sample_tasks(owner_id, today):
 
 
 def delete_expired_guests(now=None):
-    now = now or datetime.now(now = now or datetime.now(UTC))
+    now = now or datetime.now(UTC)
     cutoff = (now - GUEST_LIFETIME).isoformat(timespec="seconds")
 
     conn = get_connection()
@@ -53,3 +53,15 @@ def delete_expired_guests(now=None):
     conn.execute("DELETE FROM guests WHERE created_at < ?", (cutoff,))
     conn.commit()
     conn.close()
+
+def is_valid_guest(guest_id, now=None):
+    now = now or datetime.now(UTC)
+    cutoff = (now - GUEST_LIFETIME).isoformat(timespec="seconds")
+
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT 1 FROM guests WHERE id = ? AND created_at >= ?",
+        (guest_id, cutoff),
+    ).fetchone()
+    conn.close()
+    return row is not None
