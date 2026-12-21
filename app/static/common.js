@@ -11,3 +11,23 @@ todayDate.textContent = new Date().toLocaleDateString("he-IL", {
   day: "numeric",
   month: "long",
 });
+
+let sessionPromise = null;
+
+function startSession() {
+  sessionPromise = fetch("/demo/session", { method: "POST" }).catch(() => null);
+  return sessionPromise;
+}
+
+async function apiFetch(url, options) {
+  await sessionPromise;
+
+  let response = await fetch(url, options);
+  if (response.status === 401) {
+    await startSession();
+    response = await fetch(url, options);
+  }
+  return response;
+}
+
+startSession();
