@@ -22,10 +22,10 @@ def create_guest(now=None):
 
 def seed_sample_tasks(owner_id, today):
     samples = [
-        ("להגיש תרגיל בית", today + timedelta(days=2), "לימודים", 0),
+        ("להגיש תרגיל בית", today + timedelta(days=2), "לימודים", 1),
         ("להכין מצגת לפגישת צוות", today + timedelta(days=1), "עבודה", 0),
-        ("להרשים את המגייס עם מנהל המשימות", today , "עבודה", 1),
-        ("לסכם את החומר לבחינה", today - timedelta(days=2), "לימודים", 0),
+        ("להרשים את המגייס עם מנהל המשימות", today , "עבודה", 0),
+        ("לעשות אימון", today - timedelta(days=2), "בית", 0),
         ("לקנות מתנה ליום הולדת", None, "בית", 0),
     ]
 
