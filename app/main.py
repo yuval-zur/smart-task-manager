@@ -51,11 +51,11 @@ def create_task_from_text(body: TaskFromText, owner_id: str = Depends(get_owner_
     return create_task(TaskCreate(**parsed.model_dump()), owner_id)
 
 @app.get("/tasks/{task_id}", response_model=Task)
-def get_task(task_id: int):
+def get_task(task_id: int, owner_id: str = Depends(get_owner_id)):
     conn = get_connection()
     row = conn.execute(
-        "SELECT id, title, due_date, due_time, category, done FROM tasks WHERE id = ?",
-        (task_id,),
+        "SELECT id, title, due_date, due_time, category, done FROM tasks WHERE id = ? AND owner_id = ?",
+        (task_id, owner_id),
     ).fetchone()
     conn.close()
 
@@ -65,7 +65,9 @@ def get_task(task_id: int):
     return dict(row)
 
 @app.patch("/tasks/{task_id}", response_model=Task)
-def update_task(task_id: int, task_in: TaskUpdate):
+def update_task(
+    task_id: int, task_in: TaskUpdate, owner_id: str = Depends(get_owner_id)
+):
     fields = task_in.model_dump(exclude_unset=True)
 
     if not fields:
@@ -86,8 +88,8 @@ def update_task(task_id: int, task_in: TaskUpdate):
 
     conn = get_connection()
     cursor = conn.execute(
-        f"UPDATE tasks SET {set_clause} WHERE id = ?",
-        (*fields.values(), task_id),
+        f"UPDATE tasks SET {set_clause} WHERE id = ? AND owner_id = ?",
+        (*fields.values(), task_id, owner_id),
     )
     conn.commit()
 
@@ -96,17 +98,19 @@ def update_task(task_id: int, task_in: TaskUpdate):
         raise HTTPException(status_code=404, detail="Task not found")
 
     row = conn.execute(
-        "SELECT id, title, due_date, due_time, category, done FROM tasks WHERE id = ?",
-        (task_id,),
+        "SELECT id, title, due_date, due_time, category, done FROM tasks WHERE id = ? AND owner_id = ?",
+        (task_id, owner_id),
     ).fetchone()
     conn.close()
     return dict(row)
 
 
 @app.delete("/tasks/{task_id}", status_code=204)
-def delete_task(task_id: int):
+def delete_task(task_id: int, owner_id: str = Depends(get_owner_id)):
     conn = get_connection()
-    cursor = conn.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+    cursor = conn.execute(
+        "DELETE FROM tasks WHERE id = ? AND owner_id = ?", (task_id, owner_id)
+    )
     conn.commit()
     deleted = cursor.rowcount
     conn.close()
