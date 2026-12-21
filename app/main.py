@@ -1,17 +1,26 @@
 import os
+from datetime import date
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Cookie, Depends, FastAPI, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.ai_parser import parse_task
 from app.database import get_connection, init_db
+from app.guests import (
+    GUEST_LIFETIME,
+    create_guest,
+    delete_expired_guests,
+    is_valid_guest,
+    seed_sample_tasks,
+)
 from app.models import Task, TaskCreate, TaskFromText, TaskUpdate
-from app.owner import get_owner_id
+from app.owner import demo_mode, get_owner_id
 
 app = FastAPI()
 
 init_db()
+delete_expired_guests()
 
 
 @app.get("/tasks", response_model=list[Task])
@@ -117,6 +126,28 @@ def delete_task(task_id: int, owner_id: str = Depends(get_owner_id)):
 
     if deleted == 0:
         raise HTTPException(status_code=404, detail="Task not found")
+
+@app.post("/demo/session")
+def demo_session(response: Response, stm_guest: str | None = Cookie(default=None)):
+    if not demo_mode():
+        return {"guest": False}
+
+    if stm_guest and is_valid_guest(stm_guest):
+        return {"guest": True}
+
+    delete_expired_guests()
+    guest_id = create_guest()
+    seed_sample_tasks(guest_id, date.today())
+
+    response.set_cookie(
+        key="stm_guest",
+        value=guest_id,
+        max_age=int(GUEST_LIFETIME.total_seconds()),
+        httponly=True,
+        secure=os.environ.get("COOKIE_SECURE", "true") != "false",
+        samesite="lax",
+    )
+    return {"guest": True}
 
 @app.get("/health")
 def health():
