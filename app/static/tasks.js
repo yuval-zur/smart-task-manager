@@ -199,7 +199,7 @@ function renderTasks() {
 // שולחת בקשה ומחזירה true אם הצליחה, false אם נכשלה (גם אם אין חיבור)
 async function sendRequest(url, options) {
   try {
-    const response = await fetch(url, options);
+    const response = await apiFetch(url, options);
     return response.ok;
   } catch {
     return false;
@@ -211,7 +211,7 @@ async function loadTasks() {
 
   let loaded = true;
   try {
-    const response = await fetch("/tasks");
+    const response = await apiFetch("/tasks");
     if (!response.ok) throw new Error("status " + response.status);
     tasks = await response.json();
   } catch {
