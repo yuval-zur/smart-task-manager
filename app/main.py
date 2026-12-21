@@ -1,12 +1,13 @@
 import os
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 
 from app.ai_parser import parse_task
 from app.database import get_connection, init_db
 from app.models import Task, TaskCreate, TaskFromText, TaskUpdate
+from app.owner import get_owner_id
 
 app = FastAPI()
 
@@ -14,12 +15,12 @@ init_db()
 
 
 @app.get("/tasks", response_model=list[Task])
-def get_tasks(done: bool | None = None):
-    query = "SELECT id, title, due_date, due_time, category, done FROM tasks"
-    params = []
+def get_tasks(done: bool | None = None, owner_id: str = Depends(get_owner_id)):
+    query = "SELECT id, title, due_date, due_time, category, done FROM tasks WHERE owner_id = ?"
+    params = [owner_id]
 
     if done is not None:
-        query += " WHERE done = ?"
+        query += " AND done = ?"
         params.append(int(done))
 
     conn = get_connection()
@@ -29,14 +30,14 @@ def get_tasks(done: bool | None = None):
 
 
 @app.post("/tasks", response_model=Task)
-def create_task(task_in: TaskCreate):
+def create_task(task_in: TaskCreate, owner_id: str = Depends(get_owner_id)):
     due = task_in.due_date.isoformat() if task_in.due_date else None
     due_time = task_in.due_time.isoformat() if task_in.due_time else None
 
     conn = get_connection()
     cursor = conn.execute(
-        "INSERT INTO tasks (title, due_date, due_time, category) VALUES (?, ?, ?, ?)",
-        (task_in.title, due, due_time, task_in.category),
+        "INSERT INTO tasks (title, due_date, due_time, category, owner_id) VALUES (?, ?, ?, ?, ?)",
+        (task_in.title, due, due_time, task_in.category, owner_id),
     )
     conn.commit()
     new_id = cursor.lastrowid
@@ -45,9 +46,9 @@ def create_task(task_in: TaskCreate):
     return Task(id=new_id, **task_in.model_dump())
 
 @app.post("/tasks/from-text", response_model=Task)
-def create_task_from_text(body: TaskFromText):
+def create_task_from_text(body: TaskFromText, owner_id: str = Depends(get_owner_id)):
     parsed = parse_task(body.text)
-    return create_task(TaskCreate(**parsed.model_dump()))
+    return create_task(TaskCreate(**parsed.model_dump()), owner_id)
 
 @app.get("/tasks/{task_id}", response_model=Task)
 def get_task(task_id: int):
