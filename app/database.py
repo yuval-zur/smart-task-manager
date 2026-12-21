@@ -27,9 +27,18 @@ def init_db():
             due_date TEXT,
             due_time TEXT,
             category TEXT NOT NULL DEFAULT 'בית',
-            done INTEGER NOT NULL DEFAULT 0
+            done INTEGER NOT NULL DEFAULT 0,
+            owner_id TEXT NOT NULL DEFAULT 'local'
         )
         """
     )
+
+    columns = [row["name"] for row in conn.execute("PRAGMA table_info(tasks)")]
+    if "owner_id" not in columns:
+        conn.execute(
+            "ALTER TABLE tasks ADD COLUMN owner_id TEXT NOT NULL DEFAULT 'local'"
+        )
+
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_tasks_owner ON tasks (owner_id)")
     conn.commit()
     conn.close()
