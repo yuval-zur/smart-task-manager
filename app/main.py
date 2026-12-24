@@ -21,7 +21,24 @@ app = FastAPI()
 
 init_db()
 delete_expired_guests()
+MAX_TASKS_PER_GUEST = int(os.environ.get("MAX_TASKS_PER_GUEST", "50"))
 
+def ensure_below_task_limit(owner_id):
+    if not demo_mode():
+        return
+
+    conn = get_connection()
+    count = conn.execute(
+        "SELECT COUNT(*) FROM tasks WHERE owner_id = ?", (owner_id,)
+    ).fetchone()[0]
+    conn.close()
+
+    if count >= MAX_TASKS_PER_GUEST:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Task limit reached ({MAX_TASKS_PER_GUEST}). "
+            "Delete a task to add a new one.",
+        )
 
 @app.get("/tasks", response_model=list[Task])
 def get_tasks(done: bool | None = None, owner_id: str = Depends(get_owner_id)):
@@ -43,6 +60,7 @@ def create_task(task_in: TaskCreate, owner_id: str = Depends(get_owner_id)):
     due = task_in.due_date.isoformat() if task_in.due_date else None
     due_time = task_in.due_time.isoformat() if task_in.due_time else None
 
+    ensure_below_task_limit(owner_id)
     conn = get_connection()
     cursor = conn.execute(
         "INSERT INTO tasks (title, due_date, due_time, category, owner_id) VALUES (?, ?, ?, ?, ?)",
@@ -56,6 +74,8 @@ def create_task(task_in: TaskCreate, owner_id: str = Depends(get_owner_id)):
 
 @app.post("/tasks/from-text", response_model=Task)
 def create_task_from_text(body: TaskFromText, owner_id: str = Depends(get_owner_id)):
+    ensure_below_task_limit(owner_id)
+    parsed = parse_task(body.text)
     parsed = parse_task(body.text)
     return create_task(TaskCreate(**parsed.model_dump()), owner_id)
 
