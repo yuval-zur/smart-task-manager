@@ -80,9 +80,9 @@ def test_from_text_rejects_invalid_text_without_calling_model(
     assert client.get("/tasks").json() == []
 
 
-def test_from_text_accepts_text_of_exactly_500_characters(client, monkeypatch):
+def test_from_text_accepts_text_of_exactly_200_characters(client, monkeypatch):
     use_fake_answer(monkeypatch, GOOD_ANSWER)
 
-    response = client.post("/tasks/from-text", json={"text": "x" * 500})
+    response = client.post("/tasks/from-text", json={"text": "x" * 200})
 
     assert response.status_code == 200
