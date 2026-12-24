@@ -6,6 +6,7 @@ from fastapi import Cookie, Depends, FastAPI, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.ai_parser import parse_task
+from app.ai_quota import per_guest_limit, reserve_ai_use
 from app.database import get_connection, init_db
 from app.guests import (
     GUEST_LIFETIME,
@@ -44,6 +45,24 @@ def ensure_below_task_limit(owner_id):
             "Delete a task to add a new one.",
         )
 
+def ensure_ai_quota(owner_id):
+    if not demo_mode():
+        return
+
+    reason = reserve_ai_use(owner_id)
+    if reason == "guest":
+        raise HTTPException(
+            status_code=429,
+            detail=f"הגעת למכסה היומית של {per_guest_limit()} שימושי AI. "
+            "אפשר להמשיך להוסיף משימות בטופס הרגיל.",
+        )
+    if reason == "global":
+        raise HTTPException(
+            status_code=429,
+            detail="מכסת ה-AI היומית של הדמו נוצלה. "
+            "אפשר להמשיך להוסיף משימות בטופס הרגיל, ולנסות שוב מחר.",
+        )
+
 @app.get("/tasks", response_model=list[Task])
 def get_tasks(done: bool | None = None, owner_id: str = Depends(get_owner_id)):
     query = "SELECT id, title, due_date, due_time, category, done FROM tasks WHERE owner_id = ?"
@@ -79,7 +98,7 @@ def create_task(task_in: TaskCreate, owner_id: str = Depends(get_owner_id)):
 @app.post("/tasks/from-text", response_model=Task)
 def create_task_from_text(body: TaskFromText, owner_id: str = Depends(get_owner_id)):
     ensure_below_task_limit(owner_id)
-    parsed = parse_task(body.text)
+    ensure_ai_quota(owner_id)
     parsed = parse_task(body.text)
     return create_task(TaskCreate(**parsed.model_dump()), owner_id)
 
