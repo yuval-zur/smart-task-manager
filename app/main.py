@@ -17,6 +17,10 @@ from app.guests import (
 from app.models import Task, TaskCreate, TaskFromText, TaskUpdate
 from app.owner import demo_mode, get_owner_id
 
+# No CORSMiddleware on purpose: the pages and the API are served from the same
+# origin, so browsers allow these requests without it. Adding CORS would only
+# let other websites call this API from a visitor's browser.
+
 app = FastAPI()
 
 init_db()
