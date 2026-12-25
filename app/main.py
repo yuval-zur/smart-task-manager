@@ -1,3 +1,4 @@
+import logging
 import os
 from datetime import date
 from pathlib import Path
@@ -17,6 +18,8 @@ from app.guests import (
 )
 from app.models import Task, TaskCreate, TaskFromText, TaskUpdate
 from app.owner import demo_mode, get_owner_id
+
+logging.basicConfig(level=logging.INFO)
 
 # No CORSMiddleware on purpose: the pages and the API are served from the same
 # origin, so browsers allow these requests without it. Adding CORS would only
