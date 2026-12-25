@@ -53,7 +53,7 @@ form.addEventListener("submit", async (event) => {
     });
 
     if (!response.ok) {
-      showStatus("לא הצלחתי להוסיף את המשימה", true);
+      showStatus(await errorText(response, "לא הצלחתי להוסיף את המשימה"), true);
       return;
     }
 
@@ -86,7 +86,7 @@ aiForm.addEventListener("submit", async (event) => {
     });
 
     if (!response.ok) {
-      showStatus("לא הצלחתי להוסיף את המשימה", true);
+      showStatus(await errorText(response, "לא הצלחתי להוסיף את המשימה"), true);
       return;
     }
 
