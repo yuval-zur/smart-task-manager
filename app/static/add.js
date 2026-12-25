@@ -101,4 +101,11 @@ aiForm.addEventListener("submit", async (event) => {
   }
 });
 
+for (const chip of document.querySelectorAll(".example-chip")) {
+  chip.addEventListener("click", () => {
+    aiInput.value = chip.textContent.trim();
+    aiInput.focus();
+  });
+}
+
 loadOpenCount();
