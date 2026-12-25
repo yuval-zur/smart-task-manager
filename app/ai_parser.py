@@ -48,7 +48,7 @@ def ask_model(text: str, today: date) -> str:
     client = anthropic.Anthropic(timeout=20.0, max_retries=1)
     response = client.messages.create(
         model=MODEL,
-        max_tokens=200,
+        max_tokens=600,
         system=build_system_prompt(today),
         messages=[{"role": "user", "content": text}],
     )
