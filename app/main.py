@@ -3,7 +3,7 @@ import os
 from datetime import date
 from pathlib import Path
 
-from fastapi import Cookie, Depends, FastAPI, HTTPException, Response
+from fastapi import Cookie, Depends, FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.ai_parser import parse_task
@@ -18,6 +18,7 @@ from app.guests import (
 )
 from app.models import Task, TaskCreate, TaskFromText, TaskUpdate
 from app.owner import demo_mode, get_owner_id
+from app.rate_limit import enforce_rate_limit
 
 logging.basicConfig(level=logging.INFO)
 
@@ -25,11 +26,22 @@ logging.basicConfig(level=logging.INFO)
 # origin, so browsers allow these requests without it. Adding CORS would only
 # let other websites call this API from a visitor's browser.
 
-app = FastAPI()
+def limit_api(request: Request) -> None:
+    if request.url.path != "/health":
+        enforce_rate_limit(request, "api", API_PER_MINUTE, 60)
+
+
+def limit_ai(request: Request) -> None:
+    enforce_rate_limit(request, "ai", AI_PER_MINUTE, 60)
+
+app = FastAPI(dependencies=[Depends(limit_api)])
 
 init_db()
 delete_expired_guests()
 MAX_TASKS_PER_GUEST = int(os.environ.get("MAX_TASKS_PER_GUEST", "50"))
+API_PER_MINUTE = 60
+AI_PER_MINUTE = 5
+NEW_GUESTS_PER_HOUR = 10
 
 def ensure_below_task_limit(owner_id):
     if not demo_mode():
@@ -98,7 +110,7 @@ def create_task(task_in: TaskCreate, owner_id: str = Depends(get_owner_id)):
 
     return Task(id=new_id, **task_in.model_dump())
 
-@app.post("/tasks/from-text", response_model=Task)
+@app.post("/tasks/from-text", response_model=Task, dependencies=[Depends(limit_ai)])
 def create_task_from_text(body: TaskFromText, owner_id: str = Depends(get_owner_id)):
     ensure_below_task_limit(owner_id)
     ensure_ai_quota(owner_id)
@@ -174,12 +186,14 @@ def delete_task(task_id: int, owner_id: str = Depends(get_owner_id)):
         raise HTTPException(status_code=404, detail="Task not found")
 
 @app.post("/demo/session")
-def demo_session(response: Response, stm_guest: str | None = Cookie(default=None)):
+def demo_session(response: Response,request: Request, stm_guest: str | None = Cookie(default=None)):
     if not demo_mode():
         return {"guest": False}
 
     if stm_guest and is_valid_guest(stm_guest):
         return {"guest": True}
+
+    enforce_rate_limit(request, "guest-create", NEW_GUESTS_PER_HOUR, 3600)
 
     delete_expired_guests()
     guest_id = create_guest()
