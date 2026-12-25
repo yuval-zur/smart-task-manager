@@ -53,7 +53,7 @@ form.addEventListener("submit", async (event) => {
     });
 
     if (!response.ok) {
-      showStatus("לא הצלחתי להוסיף את המשימה", true);
+      showStatus(await errorText(response, "לא הצלחתי להוסיף את המשימה"), true);
       return;
     }
 
@@ -86,7 +86,7 @@ aiForm.addEventListener("submit", async (event) => {
     });
 
     if (!response.ok) {
-      showStatus("לא הצלחתי להוסיף את המשימה", true);
+      showStatus(await errorText(response, "לא הצלחתי להוסיף את המשימה"), true);
       return;
     }
 
@@ -100,5 +100,12 @@ aiForm.addEventListener("submit", async (event) => {
     aiButton.disabled = false;
   }
 });
+
+for (const chip of document.querySelectorAll(".example-chip")) {
+  chip.addEventListener("click", () => {
+    aiInput.value = chip.textContent.trim();
+    aiInput.focus();
+  });
+}
 
 loadOpenCount();

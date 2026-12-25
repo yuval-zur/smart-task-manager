@@ -34,9 +34,9 @@ def enforce_rate_limit(request: Request, name, limit, window_seconds):
     ip = request.client.host if request.client else "unknown"
     wait = hit(f"{name}:{ip}", limit, window_seconds)
     if wait is not None:
-        when = f"{wait} שניות" if wait < 60 else f"{(wait + 59) // 60} דקות"
+        when = f"{wait} seconds" if wait < 60 else f"{(wait + 59) // 60} minutes"
         raise HTTPException(
             status_code=429,
-            detail=f"יותר מדי בקשות בזמן קצר. אפשר לנסות שוב בעוד {when}.",
+            detail=f"Too many requests in a short time. Please try again in {when}.",
             headers={"Retry-After": str(wait)},
         )

@@ -11,6 +11,12 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div id="demo-banner" class="demo-banner" dir="ltr" lang="en" hidden>
+    <strong>Live demo.</strong>
+    This is a demo of my Smart Task Manager. Your tasks are private to you and are
+    temporary. Try the box below: type a task in plain language, in Hebrew or English,
+    and the AI turns it into a task with a date, time and category.
+  </div>
   <main>
         <header class="page-header">
       <div>
@@ -27,9 +33,15 @@
       <form id="ai-form" class="ai-form">
         <label class="card-title" for="ai-input">הוספה בשפה חופשית</label>
         <div class="row">
-          <input id="ai-input" type="text" maxlength="500"
+          <input id="ai-input" type="text" maxlength="200"
                  placeholder="למשל: להגיש תרגיל ביום חמישי בבוקר" required>
           <button id="ai-button" class="btn btn-primary" type="submit">הוסף</button>
+        </div>
+        <div class="examples">
+          <button type="button" class="example-chip" dir="auto">Submit the report next Thursday at 9am</button>
+          <button type="button" class="example-chip" dir="auto">להגיש תרגיל בבדידה ביום חמישי בבוקר</button>
+          <button type="button" class="example-chip" dir="auto">Call mom tomorrow evening</button>
+          <button type="button" class="example-chip" dir="auto">Prepare slides for the team meeting in two weeks</button>
         </div>
         <p class="hint">הכותרת, התאריך, השעה והקטגוריה יזוהו אוטומטית. אפשר לכתוב גם באנגלית.</p>
       </form>
@@ -40,7 +52,7 @@
       <form id="task-form" class="manual-form">
         <div class="field field-wide">
           <label for="title-input">כותרת</label>
-          <input id="title-input" type="text" required>
+          <input id="title-input" type="text" maxlength="200" required>
         </div>
         <div class="field">
           <label for="date-input">תאריך (לא חובה)</label>

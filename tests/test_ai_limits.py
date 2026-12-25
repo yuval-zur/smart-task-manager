@@ -51,7 +51,7 @@ def test_guest_is_blocked_after_personal_limit_and_model_is_not_called(
     response = ask(client)
 
     assert response.status_code == 429
-    assert "מכסה" in response.json()["detail"]
+    assert "limit" in response.json()["detail"]
     assert len(ai_calls) == 3
 
 

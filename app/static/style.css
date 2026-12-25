@@ -397,3 +397,35 @@ input::placeholder {
   color: #B42318;
   font-weight: 500;
 }
+
+.demo-banner {
+  background: #eef0ff;
+  color: #2b3590;
+  border-bottom: 1px solid #c9ceff;
+  padding: 10px 16px;
+  text-align: center;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.example-chip {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 6px 12px;
+  border: 1px solid #c9ceff;
+  border-radius: 999px;
+  background: #fff;
+  color: #2b3590;
+  cursor: pointer;
+}
+
+.example-chip:hover {
+  background: #eef0ff;
+}

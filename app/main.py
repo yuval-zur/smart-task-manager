@@ -68,14 +68,12 @@ def ensure_ai_quota(owner_id):
     if reason == "guest":
         raise HTTPException(
             status_code=429,
-            detail=f"הגעת למכסה היומית של {per_guest_limit()} שימושי AI. "
-            "אפשר להמשיך להוסיף משימות בטופס הרגיל.",
+            detail=f"You've reached today's limit of {per_guest_limit()} AI uses. You can keep adding tasks with the regular form."
         )
     if reason == "global":
         raise HTTPException(
             status_code=429,
-            detail="מכסת ה-AI היומית של הדמו נוצלה. "
-            "אפשר להמשיך להוסיף משימות בטופס הרגיל, ולנסות שוב מחר.",
+            detail="The demo's daily AI limit has been reached. You can keep adding tasks with the regular form, and try the AI box again tomorrow."
         )
 
 @app.get("/tasks", response_model=list[Task])
